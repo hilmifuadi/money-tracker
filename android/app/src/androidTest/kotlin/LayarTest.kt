@@ -97,11 +97,11 @@ class LayarTest {
             potret("e1-gagal"); val n = hp.executeShellCommand("dumpsys notification --noredact").lines().filter { "sobatkas" in it || "HeadsUp" in it }.take(12).joinToString("\n")
             fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
         }
-        val catat = By.text(java.util.regex.Pattern.compile("(?i)catat")); val tombol = hp.wait(Until.findObject(catat), 2_000)
         hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
-        // Pop-up hanya melayang beberapa detik; kalau telat, orang mengetuknya dari laci.
-        (tombol ?: run { hp.openNotification(); hp.wait(Until.findObject(catat), 8_000) }).let { assertNotNull("pop-up tanpa tombol Catat", it); it.click() }
-        tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
+        // Pop-up melayang beberapa detik dan digambar ulang; kalau telat, orang mengetuknya dari laci.
+        fun masuk() = Gudang.antre.value.any { it.status == "kunci" }
+        for (i in 1..6) { val t = hp.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)catat"))), 2_000); if (t == null) hp.openNotification() else runCatching { t.click() }; Thread.sleep(1500); if (masuk()) break }
+        tunggu("masuk antrean") { masuk() }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
     }
 
