@@ -13,7 +13,7 @@ Orang yang HP-nya menyimpan **Buku** dan API key, dan yang mengundang **Anggota*
 _Hindari_: Admin, host, server
 
 **Anggota**:
-Orang yang ikut memakai **Buku** milik **Pemilik** lewat undangan.
+Orang yang ikut memakai **Buku** milik **Pemilik** lewat undangan. Boleh mengubah semua **Transaksi**, tetapi tidak pengaturan **Buku**.
 _Hindari_: Tamu, user kedua
 
 **Undangan**:
@@ -43,11 +43,15 @@ Perantara di internet yang meneruskan pesan terkunci antara HP **Pemilik** dan H
 _Hindari_: Server (yang menjadi server adalah HP **Pemilik**)
 
 **Antrean kirim**:
-Catatan yang sudah dibuat di HP **Anggota** tetapi belum sampai ke **Buku** di HP **Pemilik**.
+Catatan atau perubahan yang sudah dibuat di HP **Anggota** tetapi belum sampai ke **Buku** di HP **Pemilik**.
 
 **Soka**:
 Maskot SobatKas berwujud struk belanja, wajah AI-nya: menyampaikan hasil bacaan, bertanya saat ragu, menjawab pertanyaan tentang **Buku**, dan mengusulkan perubahan yang harus disetujui pengguna.
 _Hindari_: Bot, asisten, Sobi (maskot SobatMikro)
+
+**Ketiduran**:
+Keadaan saat HP menutup SobatKas tanpa diminta, sehingga pop-up screenshot tidak muncul. HP yang dimatikan bukan ketiduran.
+_Hindari_: Mati, offline
 
 **Percakapan**:
 Kalimat yang diketik pengguna kepada **Soka** beserta jawabannya. Percakapan **Anggota** bisa dilihat **Pemilik**. Bukan **Transaksi**: menghapus percakapan tidak menghapus catatan yang dihasilkannya.
@@ -83,6 +87,10 @@ _Hindari_: Refund, utang, piutang
 Catatan dari app lain sebelum tanggal mulai **Buku**. Muncul di laporan, tetapi tidak mengubah **Saldo**.
 _Hindari_: Data impor, transaksi lama
 
+**Tempat sampah**:
+**Transaksi** yang dihapus, tersimpan 30 hari dan bisa dikembalikan oleh siapa pun di **Buku**. Tidak dihitung di **Saldo** maupun laporan.
+_Hindari_: Arsip
+
 ## Rincian
 
 **Kategori**:
@@ -96,7 +104,7 @@ _Hindari_: Split, item
 Saat **Saldo** disamakan dengan angka asli di bank, e-wallet, atau dompet fisik.
 
 **Belum dirinci**:
-**Pengeluaran** yang tujuannya belum diketahui, muncul saat **Pencocokan saldo** menemukan uang yang kurang. Menyusut ketika rinciannya dimasukkan.
+**Pengeluaran** yang tujuannya belum diketahui, muncul saat **Pencocokan saldo** menemukan uang yang kurang, atau saat jumlah barang di struk kurang dari total yang dibayar. Menyusut ketika rinciannya dimasukkan.
 
 **Penyesuaian**:
 Koreksi saat **Pencocokan saldo** menemukan uang yang lebih banyak dari catatan. Bukan **Pemasukan**.
@@ -120,6 +128,9 @@ _Hindari_: Rekening tabungan (itu **Akun**), celengan
 
 **Uang bebas**:
 Jumlah semua **Saldo** dikurangi **Tabungan**.
+
+**Aman dipakai hari ini**:
+Bagian **Anggaran** yang masih boleh dipakai hari ini: sisa anggaran dikurangi **Tagihan** yang belum dibayar, dibagi rata ke hari yang tersisa di **Periode**, lalu dikurangi belanja hari ini. Bukan **Uang bebas**.
 
 **Tagihan**:
 Pembayaran berulang yang punya tanggal jatuh tempo, termasuk langganan. Baru menjadi **Pengeluaran** setelah dibayar.
