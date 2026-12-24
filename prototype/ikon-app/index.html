@@ -52,7 +52,7 @@ dompet:{n:'Dompet',d:'Dompet dengan uang menyembul, centang di bawahnya seperti 
 tirai:{n:'Tirai struk',d:'Paling mirip saudaranya: tirai warung berubah jadi sobekan struk.',g:({K,P,W,m})=>`${[0,1,2,3,4].map(i=>m&&i%2?'':`<path d="M${106+i*60} 90h60v92l-30 34-30-34z" fill="${i%2?W:P}"/>`).join('')}<rect x="90" y="66" width="332" height="34" rx="17" fill="${P}"/>${bawah(P)}`}};
 const LATAR={'#ff86bb':'Pink','#3fd9c4':'Toska','#ffd23f':'Kuning'};
 const BENTUK={'50%':'Bulat','30%':'Membulat','18%':'Kotak'},WALL={terang:'Terang',gelap:'Gelap'},MODE={warna:'Berwarna',satu:'Satu warna'};
-let l='#ff86bb',a='struk',r='50%',w='terang',m='warna';
+let l='#ffd23f',a='struk',r='50%',w='terang',m='warna';
 const svg=(k,c)=>`<svg viewBox="18 18 72 72" aria-hidden="true"><rect x="0" y="0" width="108" height="108" fill="${c.K}"/><g transform="translate(18 18) scale(.140625)" fill="none">${IKON[k].g(c)}</g></svg>`;
 const warna=k=>m==='warna'?{K:l,P:'#0b0e14',W:'#fff'}:w==='terang'?{K:'#dfe6d3',P:'#33452b',m:1}:{K:'#33452b',P:'#dfe6d3',m:1};
 const ik=(k,z,cls='')=>`<span class="ik ${cls}" style="width:${z}px;height:${z}px">${svg(k,warna(k))}</span>`;
