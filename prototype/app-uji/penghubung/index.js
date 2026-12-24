@@ -1,5 +1,6 @@
 // PROTOTIPE, SEKALI PAKAI. Berperan sebagai "HP anggota": tiap 30 menit bertanya ke HP pemilik
-// dan mencatat apakah serta seberapa cepat HP itu menjawab. Halaman hasil: https://<alamat>/<KODE>
+// dan mencatat apakah serta seberapa cepat HP itu menjawab. Tiap HP membuat kode acaknya sendiri,
+// dan kode itulah kunci halaman hasilnya: https://<alamat>/<kode>
 import { DurableObject } from "cloudflare:workers";
 
 const LAMA_UJI = 26 * 3600e3;
@@ -8,8 +9,8 @@ const aman = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 export default {
   fetch(req, env) {
     const kode = new URL(req.url).pathname.split("/")[1];
-    if (!env.KODE || env.KODE.length < 16 || kode !== env.KODE) return new Response("Tidak ada apa-apa di sini.", { status: 404 });
-    return env.RUANG.get(env.RUANG.idFromName("uji"), { locationHint: "apac" }).fetch(req);
+    if (!/^[0-9a-f]{32}$/.test(kode)) return new Response("Tidak ada apa-apa di sini.", { status: 404 });
+    return env.RUANG.get(env.RUANG.idFromName(kode), { locationHint: "apac" }).fetch(req);
   },
 };
 
@@ -23,6 +24,7 @@ export class Ruang extends DurableObject {
 
   catat(jenis, ms = null, isi = "") {
     this.ctx.storage.sql.exec("INSERT INTO log VALUES (?, ?, ?, ?)", Date.now(), jenis, ms, isi);
+    this.ctx.storage.sql.exec("DELETE FROM log WHERE rowid <= (SELECT MAX(rowid) FROM log) - 1000"); // penghubungnya terbuka, jadi catatannya dibatasi
   }
 
   async fetch(req) {

@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.view.WindowManager
 import android.widget.*
+import java.util.UUID
 import kotlin.concurrent.thread
 
 class Utama : Activity() {
@@ -30,13 +31,13 @@ class Utama : Activity() {
         val pref = Siaga.pref(this)
 
         judul("1. Server semalaman")
-        val alamat = isian("Alamat penghubung dan kodenya, https://…", pref.getString("alamat", null) ?: BuildConfig.ALAMAT)
+        val alamat = isian("Alamat penghubung dan kodenya, https://…", pref.getString("alamat", null) ?: alamatBaru().also { pref.edit().putString("alamat", it).apply() })
         val menit = isian("Jarak ping dalam menit (1, 4, 9, atau 15)", pref.getInt("menit", 9).toString(), InputType.TYPE_CLASS_NUMBER)
         tombol("Izinkan jalan di latar") { mintaBaterai() }
         tombol("Mulai siaga") {
             val a = alamat.text.toString().trim().trimEnd('/')
             val m = menit.text.toString().toIntOrNull()
-            if (!Regex("https://[a-z0-9.-]+/[A-Za-z0-9_-]{16,}").matches(a) || m !in listOf(1, 4, 9, 15)) return@tombol pesan("Alamat atau jarak ping belum benar")
+            if (!Regex("https://[a-z0-9.-]+/[0-9a-f]{32}").matches(a) || m !in listOf(1, 4, 9, 15)) return@tombol pesan("Alamat atau jarak ping belum benar")
             pref.edit().putString("alamat", a).putInt("menit", m!!).apply()
             stopService(Intent(this, Siaga::class.java))
             startForegroundService(Intent(this, Siaga::class.java))
@@ -66,7 +67,7 @@ class Utama : Activity() {
 
         judul("Catatan")
         tombol("Bagikan catatan") {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Log.baca(this).takeLast(90_000)), null))
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}\nHasil tes server: ${pref.getString("alamat", "")}\n\n${Log.baca(this).takeLast(90_000)}"), null))
         }
         tombol("Segarkan") { segarkan() }
         tombol("Hapus catatan") { Log.hapus(this); segarkan() }
@@ -75,6 +76,9 @@ class Utama : Activity() {
 
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
     }
+
+    /** Kode acak buatan HP ini sendiri, jadi tidak ada rahasia yang ikut di dalam APK. */
+    private fun alamatBaru() = "https://sobatkas-uji.hilmifuadi.workers.dev/${UUID.randomUUID().toString().replace("-", "")}"
 
     override fun onResume() { super.onResume(); segarkan() }
 
