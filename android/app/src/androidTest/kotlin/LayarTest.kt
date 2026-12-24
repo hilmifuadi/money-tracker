@@ -123,10 +123,11 @@ class LayarTest {
         repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
+    private fun tampak(teks: String) = hp.hasObject(By.textContains(teks)) || ins.uiAutomation.windows.any { j -> j.root?.findAccessibilityNodeInfosByText(teks).orEmpty().any { it.isVisibleToUser } }
     /** Terlihat di layar tanpa membuka laci notifikasi. UiAutomator biasanya menunggu layar diam dulu, padahal pop-up "kubaca dulu" terus bergerak dan keburu hilang. Jadi tunggunya dimatikan, dan jendelanya juga dibaca langsung. */
     private fun melayang(teks: String) {
         val k = Configurator.getInstance(); val semula = k.waitForIdleTimeout; k.waitForIdleTimeout = 0; val batas = System.currentTimeMillis() + 10_000
-        try { while (System.currentTimeMillis() < batas) { if (hp.hasObject(By.textContains(teks)) || ins.uiAutomation.windows.any { j -> j.root?.findAccessibilityNodeInfosByText(teks).orEmpty().isNotEmpty() }) return; Thread.sleep(100) } } finally { k.waitForIdleTimeout = semula }
+        try { while (System.currentTimeMillis() < batas) { if (tampak(teks)) return; Thread.sleep(100) } } finally { k.waitForIdleTimeout = semula }
         // Keputusan sistem, supaya ketahuan apakah pop-up-nya ditahan Android atau tidak terlihat tes.
         for (b in listOf("NotifHeadsUpLog", "NotifInterruptLog")) hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService $b").lines().filter { "sobatkas|" in it && "importance < HIGH" !in it }.takeLast(14).forEach { android.util.Log.i("UJI", it.trim().take(300)) }
         potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" })
@@ -143,8 +144,8 @@ class LayarTest {
         repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
-        // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
-        Thread.sleep(8_000); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
+        // Pop-up sebelumnya masuk ke laci dulu, supaya yang dites benar-benar muncul lagi. Ini juga membuktikan isi laci yang tertutup tidak dianggap melayang.
+        tunggu("pop-up masuk ke laci") { !tampak("Sebentar, kubaca dulu") }; assertTrue(kabar().any { it.tag == "rantai" }); Thread.sleep(1_500); assertFalse("isi laci dianggap melayang", tampak("Sebentar, kubaca dulu")); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
         sentuh("rantai", "Keluar") { kini().tanya == Tanya.AKUN }; melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
         sentuh("rantai", "Tunai") { kini().tanya == null }; melayang("Tercatat!"); potret("e7-tercatat")
         assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
