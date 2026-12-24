@@ -1,6 +1,8 @@
 #!/bin/bash
 # Dipanggil dari periksa.yml saat emulator sudah menyala.
 cd "$(dirname "$0")/.." || exit 1
+# Peluncur emulator sering macet saat baru menyala. Dialognya menutupi app; app yang macet tetap ditutup Android dan tesnya tetap gagal.
+adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 (cd android && KUNCI_FILE=/tmp/uji.jks KUNCI_SANDI=sekalipakai timeout 900 gradle :app:connectedDebugAndroidTest --console=plain); R=$?
 timeout 60 adb pull /data/local/tmp/uji gambar || true

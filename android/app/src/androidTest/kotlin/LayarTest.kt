@@ -46,8 +46,9 @@ class LayarTest {
     @After fun tutup() { hp.pressHome() }
 
     private fun buka(tujuan: String = "utama") {
-        // Emulator yang baru menyala kadang belum melihat jendela app, jadi dicoba lagi.
-        repeat(3) { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) return }
+        // Emulator yang baru menyala kadang menampilkan "Pixel Launcher tidak merespons" di atas app, jadi dialog milik app lain ditutup dulu.
+        repeat(3) { if (!hp.hasObject(By.textContains("SobatKas isn't responding"))) hp.findObject(By.res("android", "aerr_wait"))?.click()
+            c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) return }
         fail("app tidak terbuka")
     }
     private fun potret(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-$nama.png") }
