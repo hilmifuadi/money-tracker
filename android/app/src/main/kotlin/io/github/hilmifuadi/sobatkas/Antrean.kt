@@ -60,7 +60,7 @@ object Antrean {
 
     fun dariAnggota(anggota: String, p: Pesan.MintaAi) {
         val lama = Gudang.antre.value.firstOrNull { it.id == p.id }
-        if (lama?.status == "selesai") return Jembatan.jawabAi(anggota, JSON.decodeFromString(Pesan.JawabAi.serializer(), lama.hasil))
+        if (lama?.status == "selesai") { Jembatan.jawabAi(anggota, JSON.decodeFromString(Pesan.JawabAi.serializer(), lama.hasil)); return }
         if (lama != null) return
         val g = p.gambar.takeIf { it.isNotEmpty() && it.length < 3_000_000 }?.dariB64()
         if (g == null && p.teks.isBlank()) return

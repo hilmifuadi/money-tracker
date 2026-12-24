@@ -73,8 +73,8 @@ object Gudang {
 
     private fun tulis(r: Rekam, riwayat: Rekam?) {
         if (riwayat != null && riwayat.isi is Transaksi && riwayat != r)
-            db.execSQL("INSERT INTO riwayat VALUES (?,?,?,?,?)", arrayOf(riwayat.id, JSON.encodeToString(Isi.serializer(), riwayat.isi), riwayat.ubah, riwayat.oleh, riwayat.hapus))
-        db.execSQL("INSERT OR REPLACE INTO rekam VALUES (?,?,?,?,?,(SELECT COALESCE(MAX(rev),0)+1 FROM rekam))", arrayOf(r.id, JSON.encodeToString(Isi.serializer(), r.isi), r.ubah, r.oleh, r.hapus))
+            db.execSQL("INSERT INTO riwayat VALUES (?,?,?,?,?)", arrayOf<Any?>(riwayat.id, JSON.encodeToString(Isi.serializer(), riwayat.isi), riwayat.ubah, riwayat.oleh, riwayat.hapus))
+        db.execSQL("INSERT OR REPLACE INTO rekam VALUES (?,?,?,?,?,(SELECT COALESCE(MAX(rev),0)+1 FROM rekam))", arrayOf<Any?>(r.id, JSON.encodeToString(Isi.serializer(), r.isi), r.ubah, r.oleh, r.hapus))
     }
 
     // ---------- Mengubah Buku
@@ -91,7 +91,7 @@ object Gudang {
                     if (isi == null && lama == null) continue
                     val ubah = maxOf(Hp.kini(), (lama?.ubah ?: 0) + 1)
                     val r = Rekam(id, isi ?: lama!!.isi, ubah, oleh, if (isi == null) ubah else null)
-                    if (Hp.anggota) db.execSQL("INSERT OR IGNORE INTO tunda VALUES (?,?)", arrayOf(id, lama?.ubah ?: 0L))
+                    if (Hp.anggota) db.execSQL("INSERT OR IGNORE INTO tunda VALUES (?,?)", arrayOf<Any?>(id, lama?.ubah ?: 0L))
                     tulis(r, lama); peta[id] = r
                 }
             }
@@ -111,9 +111,9 @@ object Gudang {
 
     fun riwayat(id: String): List<Versi> = tanya("SELECT isi, ubah, oleh, hapus FROM riwayat WHERE id=? ORDER BY ubah DESC LIMIT 20", id) { Versi(JSON.decodeFromString(Isi.serializer(), it.getString(0)), it.getLong(1), it.getString(2), if (it.isNull(3)) null else it.getLong(3)) }
 
-    @Synchronized fun kosongkanSampah() { bungkus { buku.value.sampah.forEach { db.execSQL("UPDATE rekam SET hapus=1 WHERE id=?", arrayOf(it.id)) } }; bersihkan(); muat() }
+    @Synchronized fun kosongkanSampah() { bungkus { buku.value.sampah.forEach { db.execSQL("UPDATE rekam SET hapus=1 WHERE id=?", arrayOf<Any?>(it.id)) } }; bersihkan(); muat() }
     @Synchronized fun batalkanImpor(batch: String) {
-        bungkus { buku.value.rekam.values.filter { (it.isi as? Transaksi)?.impor == batch }.forEach { db.execSQL("DELETE FROM rekam WHERE id=?", arrayOf(it.id)) } }
+        bungkus { buku.value.rekam.values.filter { (it.isi as? Transaksi)?.impor == batch }.forEach { db.execSQL("DELETE FROM rekam WHERE id=?", arrayOf<Any?>(it.id)) } }
         muat()
     }
 
@@ -138,7 +138,7 @@ object Gudang {
                 val hasil = gabung(lama, x.rekam.copy(isi = t, oleh = oleh), x.dasar)
                 // Versi yang kalah tetap bisa dikembalikan dari riwayat.
                 if (hasil === lama) {
-                    db.execSQL("INSERT INTO riwayat VALUES (?,?,?,?,?)", arrayOf(x.rekam.id, JSON.encodeToString(Isi.serializer(), t), x.rekam.ubah, oleh, x.rekam.hapus))
+                    db.execSQL("INSERT INTO riwayat VALUES (?,?,?,?,?)", arrayOf<Any?>(x.rekam.id, JSON.encodeToString(Isi.serializer(), t), x.rekam.ubah, oleh, x.rekam.hapus))
                     tulis(lama, null) // disiarkan ulang, supaya HP yang kalah ikut memakai versi yang menang
                 } else {
                     tulis(hasil, lama); peta[hasil.id] = hasil
@@ -166,7 +166,7 @@ object Gudang {
     @Synchronized fun tunda(): List<Perubahan> = tanya("SELECT r.id, r.isi, r.ubah, r.oleh, r.hapus, t.dasar FROM tunda t JOIN rekam r ON r.id=t.id ORDER BY r.ubah LIMIT 500") { Perubahan(rekam(it), it.getLong(5)) }
     @Synchronized fun sampai(id: Map<String, Long>, terkirim: Map<String, Long>) {
         // Yang diubah lagi setelah terkirim tetap antre, dengan versi pemilik sebagai dasarnya.
-        bungkus { id.forEach { (i, versi) -> if (buku.value.rekam[i]?.ubah == terkirim[i]) db.execSQL("DELETE FROM tunda WHERE id=?", arrayOf(i)) else db.execSQL("UPDATE tunda SET dasar=? WHERE id=?", arrayOf(versi, i)) } }
+        bungkus { id.forEach { (i, versi) -> if (buku.value.rekam[i]?.ubah == terkirim[i]) db.execSQL("DELETE FROM tunda WHERE id=?", arrayOf<Any?>(i)) else db.execSQL("UPDATE tunda SET dasar=? WHERE id=?", arrayOf<Any?>(versi, i)) } }
     }
     val idTunda: Set<String> get() = tanya("SELECT id FROM tunda") { it.getString(0) }.toSet()
 
@@ -174,17 +174,17 @@ object Gudang {
     @Synchronized fun antrekan(a: Antre, gambar: ByteArray? = null) {
         bungkus {
             if (gambar != null) db.insert("gambar", SQLiteDatabase.CONFLICT_REPLACE, ContentValues().apply { put("id", a.id); put("data", gambar) })
-            db.execSQL("INSERT OR IGNORE INTO antre VALUES (?,?,?,?,?,?,?,?,?)", arrayOf(a.id, a.jenis, a.teks, a.waktu, a.asal, a.status, a.coba, a.berikut, a.hasil))
+            db.execSQL("INSERT OR IGNORE INTO antre VALUES (?,?,?,?,?,?,?,?,?)", arrayOf<Any?>(a.id, a.jenis, a.teks, a.waktu, a.asal, a.status, a.coba, a.berikut, a.hasil))
         }
         muatAntre()
     }
-    @Synchronized fun ubahAntre(id: String, status: String, coba: Int = 0, berikut: Long = 0, hasil: String = "") { db.execSQL("UPDATE antre SET status=?, coba=?, berikut=?, hasil=? WHERE id=?", arrayOf(status, coba, berikut, hasil, id)); muatAntre() }
+    @Synchronized fun ubahAntre(id: String, status: String, coba: Int = 0, berikut: Long = 0, hasil: String = "") { db.execSQL("UPDATE antre SET status=?, coba=?, berikut=?, hasil=? WHERE id=?", arrayOf<Any?>(status, coba, berikut, hasil, id)); muatAntre() }
     @Synchronized fun bangunkanAntre() { db.execSQL("UPDATE antre SET status='antre', berikut=0 WHERE status IN ('habis','gangguan','kunci','offline')"); muatAntre() }
     @Synchronized fun gambar(id: String): ByteArray? = tanya("SELECT data FROM gambar WHERE id=?", id) { it.getBlob(0) }.firstOrNull()
-    @Synchronized fun buangGambar(id: String) = db.execSQL("DELETE FROM gambar WHERE id=?", arrayOf(id))
-    @Synchronized fun ucap(siapa: String, teks: String, soka: Boolean) { db.execSQL("INSERT INTO bincang(siapa,teks,soka,waktu) VALUES (?,?,?,?)", arrayOf(siapa, teks.take(2000), if (soka) 1 else 0, System.currentTimeMillis())); muatBincang() }
+    @Synchronized fun buangGambar(id: String) = db.execSQL("DELETE FROM gambar WHERE id=?", arrayOf<Any?>(id))
+    @Synchronized fun ucap(siapa: String, teks: String, soka: Boolean) { db.execSQL("INSERT INTO bincang(siapa,teks,soka,waktu) VALUES (?,?,?,?)", arrayOf<Any?>(siapa, teks.take(2000), if (soka) 1 else 0, System.currentTimeMillis())); muatBincang() }
     @Synchronized fun hapusBincang() { db.execSQL("DELETE FROM bincang"); muatBincang() }
-    @Synchronized fun catatPakai(siapa: String) { val h = java.time.LocalDate.now().toEpochDay(); db.execSQL("INSERT OR IGNORE INTO pakai VALUES (?,?,0)", arrayOf(h, siapa)); db.execSQL("UPDATE pakai SET n=n+1 WHERE hari=? AND siapa=?", arrayOf(h, siapa)) }
+    @Synchronized fun catatPakai(siapa: String) { val h = java.time.LocalDate.now().toEpochDay(); db.execSQL("INSERT OR IGNORE INTO pakai VALUES (?,?,0)", arrayOf<Any?>(h, siapa)); db.execSQL("UPDATE pakai SET n=n+1 WHERE hari=? AND siapa=?", arrayOf<Any?>(h, siapa)) }
     fun pemakaian(sejakHari: Long): Map<String, Int> = tanya("SELECT siapa, SUM(n) FROM pakai WHERE hari>=? GROUP BY siapa", sejakHari) { it.getString(0) to it.getInt(1) }.toMap()
 
     // ---------- Cadangan

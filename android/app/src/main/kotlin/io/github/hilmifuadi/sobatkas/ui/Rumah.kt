@@ -303,4 +303,9 @@ private class Langkah(val sorot: String, val judul: String, val isi: String)
 }
 
 const val HALAMAN_RILIS = "https://github.com/hilmifuadi/money-tracker/releases"
-fun lebihBaru(a: String, b: String): Boolean { fun p(s: String) = s.split(Regex("\\D+")).filter { it.isNotEmpty() }.map { it.toInt() }; val x = p(a); val y = p(b); for (i in 0 until maxOf(x.size, y.size)) { val d = (x.getOrNull(i) ?: 0) - (y.getOrNull(i) ?: 0); if (d != 0) return d > 0 }; return false }
+fun lebihBaru(a: String, b: String): Boolean { 
+    fun p(s: String) = s.split(Regex("\\D+")).filter { it.isNotEmpty() }.map { it.toInt() }
+    val x = p(a); val y = p(b)
+    for (i in 0 until maxOf(x.size, y.size)) { val d = (x.getOrNull(i) ?: 0) - (y.getOrNull(i) ?: 0); if (d != 0) return d > 0 }
+    return false
+}

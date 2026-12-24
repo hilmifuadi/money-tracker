@@ -83,12 +83,12 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
 }
 
 @Composable fun T(s: String, m: Modifier = Modifier, ukuran: TextUnit = 15.sp, tebal: Int = 400, warna: Color = w.ink, rata: TextAlign? = null, baris: Int = Int.MAX_VALUE) =
-    Text(s, m, warna, ukuran, fontWeight = FontWeight(tebal), fontFamily = HURUF, textAlign = rata, lineHeight = 1.35.em, maxLines = baris, overflow = TextOverflow.Ellipsis, letterSpacing = if (tebal == 800 && ukuran > 17.sp) (-0.02).em else 0.em)
+    Text(s, m, color = warna, fontSize = ukuran, fontWeight = FontWeight(tebal), fontFamily = HURUF, textAlign = rata, lineHeight = 1.35.em, maxLines = baris, overflow = TextOverflow.Ellipsis, letterSpacing = if (tebal == 800 && ukuran > 17.sp) (-0.02).em else 0.em)
 @Composable fun Kecil(s: String, m: Modifier = Modifier, warna: Color = w.abu) = T(s, m, 13.sp, warna = warna)
 @Composable fun Judul(s: String, m: Modifier = Modifier) = T(s, m.padding(top = 8.dp, bottom = 6.dp).semantics { heading() }, 16.sp, 800)
 /** Angka besar yang mengecil sendiri supaya nominal miliaran tetap satu baris. */
 @Composable fun Angka(n: Long, ukuran: Int = 44, warna: Color = w.ink, m: Modifier = Modifier) { val s = rupiah(n); val u = if (s.length <= 11) ukuran else (ukuran * 11 / s.length).coerceAtLeast(16)
-    Text(s, m, warna, u.sp, fontWeight = FontWeight(800), fontFamily = HURUF, letterSpacing = (-0.025).em, lineHeight = 1.1.em, maxLines = 1, style = TextStyle(fontFeatureSettings = "tnum")) }
+    Text(s, m, color = warna, fontSize = u.sp, fontWeight = FontWeight(800), fontFamily = HURUF, letterSpacing = (-0.025).em, lineHeight = 1.1.em, maxLines = 1, style = TextStyle(fontFeatureSettings = "tnum")) }
 
 @Composable fun Tombol(s: String, m: Modifier = Modifier, utama: Boolean = true, aktif: Boolean = true, klik: () -> Unit) {
     val r = RoundedCornerShape(8.dp)
