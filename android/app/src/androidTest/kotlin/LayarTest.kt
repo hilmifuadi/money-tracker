@@ -129,7 +129,11 @@ class LayarTest {
     @Test fun c_rantaiPopup() {
         Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
         contoh(); buka(); hp.pressHome(); Thread.sleep(1_500)
+        // Lacinya sudah berisi beberapa kabar lama, seperti di HP yang dipakai sehari-hari: Android lalu ingin menumpuknya.
+        repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
+        // Beruntun secepat mungkin: tidak boleh ada kabar yang tertelan pop-up sebelumnya.
+        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
