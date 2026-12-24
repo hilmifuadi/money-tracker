@@ -45,7 +45,11 @@ class LayarTest {
     }
     @After fun tutup() { hp.pressHome() }
 
-    private fun buka(tujuan: String = "utama") { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); assertTrue(hp.wait(Until.hasObject(By.pkg(c.packageName)), 45_000)) }
+    private fun buka(tujuan: String = "utama") {
+        // Emulator yang baru menyala kadang belum melihat jendela app, jadi dicoba lagi.
+        repeat(3) { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) return }
+        fail("app tidak terbuka")
+    }
     private fun potret(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-$nama.png") }
     private fun ada(s: BySelector, apa: String): UiObject2 { repeat(6) { i -> hp.wait(Until.findObject(s), if (i == 0) 6_000 else 700)?.let { return it }; hp.swipe(hp.displayWidth / 2, hp.displayHeight * 3 / 5, hp.displayWidth / 2, hp.displayHeight * 2 / 5, 20) }; potret("gagal"); fail("tidak ada di layar: $apa"); error("") }
     private fun ketuk(s: String) = ada(By.text(s), s).click()
@@ -98,6 +102,7 @@ class LayarTest {
             fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
         }
         hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
+        if (Build.VERSION.SDK_INT >= 36) { Thread.sleep(2_500); hp.executeShellCommand("screencap -p /data/local/tmp/uji/36-e2-masih.png") }
         // Pop-up melayang beberapa detik dan digambar ulang; kalau telat, orang mengetuknya dari laci.
         fun masuk() = Gudang.antre.value.any { it.status == "kunci" }
         for (i in 1..6) { val t = hp.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)catat"))), 2_000); if (t == null) hp.openNotification() else runCatching { t.click() }; Thread.sleep(1500); if (masuk()) break }

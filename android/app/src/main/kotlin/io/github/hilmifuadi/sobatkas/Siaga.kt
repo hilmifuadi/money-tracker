@@ -75,9 +75,20 @@ object Kabar {
     private fun tombol(teks: String, aksi: String, vararg x: Pair<String, String>) = Notification.Action.Builder(null as Icon?, teks, PendingIntent.getBroadcast(c, (aksi + x.joinToString { it.second }).hashCode(),
         Intent(c, Tindakan::class.java).setAction(aksi + "#" + x.joinToString("#") { it.second }).putExtra("aksi", aksi).apply { x.forEach { putExtra(it.first, it.second) } }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
-    // Tanpa kelompok sendiri, Android 16 langsung menumpuk notifikasi dan pop-up-nya tidak melayang.
-    private fun kirim(tag: String, b: Notification.Builder) { if (c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33) nm.notify(tag, 1, b.setGroup(tag).build()) }
-    fun tutup(tag: String) = nm.cancel(tag, 1)
+    private fun kirim(tag: String, b: Notification.Builder) {
+        if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        // Android 16 menumpuk notifikasi yang tidak berkelompok dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
+        if (Build.VERSION.SDK_INT >= 36) {
+            nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
+            b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+        }
+        nm.notify(tag, 1, b.build())
+    }
+    private const val INDUK = "soka"
+    fun tutup(tag: String) {
+        nm.cancel(tag, 1)
+        if (nm.activeNotifications.none { it.notification.group == INDUK && it.tag != INDUK && it.tag != tag }) nm.cancel(INDUK, 1)
+    }
     private val rame get() = Hp.soka == "rame"
 
     fun siaga(): Notification = Notification.Builder(c, "siaga").setSmallIcon(R.drawable.ikon_kecil).setContentTitle(if (Hp.jedaSampai > System.currentTimeMillis()) "Soka istirahat dulu" else "Soka siaga")

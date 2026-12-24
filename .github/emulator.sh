@@ -2,6 +2,7 @@
 # Dipanggil dari periksa.yml saat emulator sudah menyala.
 cd "$(dirname "$0")/.." || exit 1
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
+sleep 60 # layanan Google masih sibuk tepat setelah menyala
 (cd android && KUNCI_FILE=/tmp/uji.jks KUNCI_SANDI=sekalipakai timeout 900 gradle :app:connectedDebugAndroidTest --console=plain); R=$?
 timeout 60 adb pull /data/local/tmp/uji gambar || true
 timeout 60 adb logcat -d > logcat.txt
