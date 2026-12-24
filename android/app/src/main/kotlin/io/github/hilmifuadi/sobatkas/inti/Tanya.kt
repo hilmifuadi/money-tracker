@@ -14,7 +14,9 @@ fun LocalDate.pendek(): String = format(TGL)
 fun bacaPertanyaan(b: Buku, kalimat: String, hari: LocalDate): Pertanyaan? {
     val s = kalimat.lowercase()
     if (!Regex("""\bberapa\b|\btotal\b|\?$""").containsMatchIn(s.trim())) return null
-    val kat = b.kategori.firstOrNull { Regex("\\b" + Regex.escape(it.isi.nama.lowercase()) + "\\b").containsMatchIn(s) }?.id
+    // "total belanja" berarti semua pengeluaran, bukan kategori Belanja, kecuali kategorinya disebut.
+    val umum = !Regex("kategori|jatah|anggaran").containsMatchIn(s)
+    val kat = b.kategori.firstOrNull { !(umum && it.isi.nama.equals("belanja", true)) && Regex("\\b" + Regex.escape(it.isi.nama.lowercase()) + "\\b").containsMatchIn(s) }?.id
     val akun = b.akun.firstOrNull { Regex("\\b" + Regex.escape(it.isi.nama.lowercase()) + "\\b").containsMatchIn(s) }?.id
     val p = b.periode(hari)
     val (dari, sampai) = when {

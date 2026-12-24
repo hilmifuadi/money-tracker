@@ -130,7 +130,8 @@ class LayarTest {
         var minta: Pair<String, String>? = null; lateinit var wp: WebSocket
         val pel = Pelayan(kp, object : GudangPemilik { override fun sejak(rev: Long, batas: Int) = Potongan(rekam.values.toList().drop(rev.toInt()), rekam.size.toLong(), false); override fun terapkan(p: List<Perubahan>, oleh: String) = p.associate { rekam[it.rekam.id] = it.rekam; it.rekam.id to it.rekam.ubah }; override fun anggota() = rekam.values.mapNotNull { r -> (r.isi as? Anggota)?.let { r to it } }; override fun undangan() = listOf(u); override fun mintaGabung(sid: String, nama: String, kode: String) { minta = sid to kode }; override fun mintaAi(sid: String, anggota: String, p: Pesan.MintaAi) {} }) { sid, s -> wp.send("$sid|$s") }
         wp = ws("$alamat/$ruang/pemilik", "tokenbudi") { _, s -> if (s != "siap" && !s.startsWith("+")) { if (s.startsWith("-")) pel.putus(s.drop(1)) else pel.terima(s.substringBefore('|'), s.substringAfter('|')) } }
-        fun izin() = wp.send("izin|" + (listOf(sha256(karcisUndangan(u.tiket)).hex()) + rekam.values.mapNotNull { (it.isi as? Anggota)?.karcis }).joinToString(",")); izin(); Thread.sleep(800)
+        fun izin() = wp.send("izin|" + (listOf(sha256(karcisUndangan(u.tiket)).hex()) + rekam.values.mapNotNull { (it.isi as? Anggota)?.karcis }).joinToString(","))
+        izin(); Thread.sleep(800)
         // Alamat uji bukan https, jadi undangannya dipasang langsung tanpa lewat kotak tempel.
         Hp.namaku = "Sari"; Hp.token = ""; Hp.kunciHp = KunciHp.baru(); Hp.gabung = u; Hp.langkah = "tunggu"; buka(); Jembatan.sambungUlang(); tunggu("minta gabung") { minta != null }; ada(By.text(minta!!.second), "kode yang sama"); potret("g1-tunggu")
         val (a, _) = pel.terimaGabung(minta!!.first, "org:sari", 5)!!; rekam["org:sari"] = Rekam("org:sari", a, 5, PEMILIK); izin()
