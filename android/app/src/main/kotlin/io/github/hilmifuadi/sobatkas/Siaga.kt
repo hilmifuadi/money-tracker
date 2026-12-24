@@ -191,6 +191,7 @@ class Siaga : Service() {
         try {
             if (Build.VERSION.SDK_INT >= 34) startForeground(1, Kabar.siaga(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(1, Kabar.siaga())
         } catch (_: Exception) { stopSelf(); return START_NOT_STICKY }
+        h.post { periksaFoto(this) }
         Denyut.jadwal(this)
         return START_STICKY
     }

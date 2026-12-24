@@ -51,14 +51,14 @@ import java.time.LocalDate
     Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Ikon("kiri", "Periode sebelumnya") { mundur++ }; T(p.nama().replaceFirstChar(Char::uppercase) + if (p.awal.year != hari.year) " ${p.awal.year}" else "", Modifier.weight(1f), 18.sp, 800, rata = TextAlign.Center); if (mundur > 0) Ikon("kanan", "Periode berikutnya") { mundur-- } else Spacer(Modifier.width(48.dp)) }
     val pakai = b.belanja(p); val total = pakai.values.sum(); val totalLalu = b.belanja(lalu).values.sum(); val masuk = b.tx.sumOf { (_, t) -> if (t.jenis == Jenis.MASUK && t.waktu.tanggal() in p) t.nominal else 0L }
     T("Belanja"); Angka(total)
-    if (totalLalu > 0) { val d = total - totalLalu; Kecil(if (d == 0L) "Sama dengan periode sebelumnya." else "${rupiah(kotlin.math.abs(d))} lebih ${if (d > 0) "banyak" else "sedikit"} dari ${lalu.nama()}" + if (mundur == 0) " penuh." else ".") }
+    if (totalLalu > 0) { val d = total - totalLalu; Kecil(if (d == 0L) "Sama dengan periode sebelumnya." else "${rupiah(kotlin.math.abs(d))} lebih ${if (d > 0) "banyak" else "sedikit"} dari ${lalu.nama()}" + if (mundur == 0) " (satu periode penuh)." else ".") }
     Row(Modifier.padding(top = 14.dp), Arrangement.spacedBy(12.dp)) { for ((s, n) in listOf("Uang masuk" to masuk, "Selisih" to masuk - total)) Column(Modifier.weight(1f).background(w.kertas, RoundedCornerShape(10.dp)).border(2.dp, w.ink, RoundedCornerShape(10.dp)).padding(12.dp, 10.dp)) { T(s, ukuran = 13.sp); Angka(n, 20, if (n < 0) w.merah else w.ink) } }
 
     if (total > 0) {
         Judul("Per hari", Modifier.padding(top = 12.dp)); val per = b.perHari(p); val maks = per.values.max().coerceAtLeast(1); val n = (p.akhir.toEpochDay() - p.awal.toEpochDay()).toInt() + 1
         val (tgl, besar) = per.maxBy { it.value }; val isi = w.isi; val ink = w.ink; val tipis = w.tipis
         Box(Modifier.fillMaxWidth().height(110.dp).drawBehind { val l = size.width / n; for (i in 0 until n) { val x = (per[p.awal.plusDays(i.toLong())] ?: 0).coerceAtLeast(0); val t = size.height * x / maks; if (x > 0) { drawRect(ink, Offset(l * i + 1, size.height - t), Size(l - 2, t)); if (t > 8 && l > 8) drawRect(isi, Offset(l * i + 4, size.height - t + 3), Size(l - 8, t - 3)) } }; drawRect(if (per.isEmpty()) tipis else ink, Offset(0f, size.height - 4), Size(size.width, 4f)) }.semantics { contentDescription = "Belanja per hari, terbesar ${tgl.sebut()} ${rupiah(besar)}" })
-        Row { Kecil(p.awal.pendek(), Modifier.weight(1f)); Kecil(p.akhir.pendek()) }; T("Terbesar ${tgl.sebut(hari).replaceFirstChar(Char::lowercase)}, ${rupiah(besar)}.", Modifier.padding(top = 4.dp))
+        Row { Kecil(p.awal.pendek(), Modifier.weight(1f)); Kecil(p.akhir.pendek()) }; T("Terbesar ${tgl.sebut(hari)}, ${rupiah(besar)}.", Modifier.padding(top = 4.dp))
 
         Judul("Per kategori", Modifier.padding(top = 12.dp)); val pl = b.belanja(lalu); val atas = pakai.values.max().coerceAtLeast(1)
         var buka by remember(p) { mutableStateOf<String?>(null) }

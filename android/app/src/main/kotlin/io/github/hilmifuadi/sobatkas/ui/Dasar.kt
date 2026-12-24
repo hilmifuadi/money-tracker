@@ -92,7 +92,7 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
 
 @Composable fun Tombol(s: String, m: Modifier = Modifier, utama: Boolean = true, aktif: Boolean = true, klik: () -> Unit) {
     val r = RoundedCornerShape(8.dp)
-    Box(m.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp).clip(r).background(if (!utama) Color.Transparent else if (aktif) w.ink else w.tipis).border(2.dp, if (aktif) w.ink else w.tipis, r).clickable(aktif, role = Role.Button, onClick = klik).padding(14.dp, 10.dp), Alignment.Center) { T(s, ukuran = 16.sp, tebal = 800, warna = if (utama) w.kertas else w.ink, rata = TextAlign.Center) }
+    Box(m.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp).clip(r).background(if (!utama) Color.Transparent else if (aktif) w.ink else w.tipis).border(2.dp, if (aktif) w.ink else w.tipis, r).clickable(aktif, role = Role.Button, onClick = klik).padding(14.dp, 10.dp), Alignment.Center) { T(s, ukuran = 16.sp, tebal = 800, warna = if (!aktif) w.abu else if (utama) w.kertas else w.ink, rata = TextAlign.Center) }
 }
 @Composable fun Pil(s: String, dipilih: Boolean = false, klik: () -> Unit) {
     val r = RoundedCornerShape(6.dp)

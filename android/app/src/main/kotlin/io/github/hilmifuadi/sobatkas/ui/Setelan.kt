@@ -153,7 +153,7 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
 /** HP ini memakai kunci pemilik dari peti. Masanya memakai jam, supaya selalu lebih tinggi dari HP lama walau cadangannya sudah usang. */
 fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = maxOf(p.masa + 1, (System.currentTimeMillis() / 1000).toInt()))); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
 fun segarkanPeti(b: Buku) { val i = b.info ?: return; Gudang.simpan("info" to i.copy(peti = kunciDenganKode(Hp.kodePemulihan, JSON.encodeToString(Peti.serializer(), Hp.peti()).toByteArray()).b64())) }
-fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa() }
+fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa(); Siaga.nyalakan(Antrean.konteks) }
 
 // ---------- Cadangan, ekspor, impor
 @Composable private fun SetelCadangan(a: Utama, b: Buku, v: Int) {
@@ -172,7 +172,7 @@ fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan();
 
 @Composable private fun SetelImpor(a: Utama, b: Buku) {
     var isi by remember { mutableStateOf<List<List<String>>?>(null) }; var k by remember { mutableStateOf(Kolom(-1, -1)) }; val peta = remember { mutableStateMapOf<String, String>() }; val c = rememberCoroutineScope(); val mulai = (b.info?.dibuat ?: Hp.kini()).tanggal(); var kabar by remember { mutableStateOf("") }
-    val pilih = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) c.launch { val l = withContext(Dispatchers.IO) { runCatching { bacaCsv(a.contentResolver.openInputStream(u)!!.use { String(it.readNBytes(20_000_000)) }) }.getOrNull() }; if (l == null || l.size < 2) kabar = "File ini tidak terbaca sebagai CSV." else { isi = l; k = tebakKolom(l[0]); kabar = "" } } }
+    val pilih = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) c.launch { val l = withContext(Dispatchers.IO) { runCatching { bacaCsv(a.contentResolver.openInputStream(u)!!.use { it.reader().readText() }) }.getOrNull() }; if (l == null || l.size < 2) kabar = "File ini tidak terbaca sebagai CSV." else { isi = l; k = tebakKolom(l[0]); kabar = "" } } }
     T("Catatan sebelum ${mulai.pendek()} masuk laporan sebagai riwayat, tanpa mengubah saldo. File Excel disimpan dulu sebagai CSV: File, Simpan sebagai, CSV."); if (kabar.isNotEmpty()) T(kabar, tebal = 600, warna = w.merah)
     val l = isi ?: return Column { Tombol("Pilih file CSV") { pilih.launch(arrayOf("text/*", "application/vnd.ms-excel", "application/octet-stream")) }
         b.tx.mapNotNull { it.isi.impor }.groupingBy { it }.eachCount().forEach { (id, n) -> Kartu(Modifier.padding(top = 10.dp)) { Baris("Impor ${id.toLongOrNull()?.tanggal()?.pendek() ?: ""}", "Batalkan", "$n catatan") { Gudang.batalkanImpor(id); Nav.kabar("Impor dibatalkan.") } } } }

@@ -29,7 +29,7 @@ class Buku(val rekam: Map<String, Rekam> = emptyMap()) {
     val rencana = rekam["rencana"]?.isi as? Rencana ?: Rencana()
     val info = rekam["info"]?.isi as? Info
 
-    fun namaAkun(id: String?) = (rekam[id]?.isi as? Akun)?.nama ?: "Akun terhapus"
+    fun namaAkun(id: String?) = (rekam[id]?.isi as? Akun)?.nama ?: (if (id.isNullOrEmpty()) "akun belum dipilih" else "Akun terhapus")
     fun namaKategori(id: String) = if (id == BELUM) "Belum dirinci" else (rekam[id]?.isi as? Kategori)?.nama ?: "Lainnya"
 
     val saldo: Map<String, Long> by lazy {

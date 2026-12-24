@@ -237,8 +237,8 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     val per = remember(daftar) { daftar.groupBy { it.isi.waktu.tanggal() }.toSortedMap(compareByDescending { it }).toList() }
     val p = b.periode(hari); val total = b.belanja(p).values.sum(); val e = rasa(b); val u = w.u; val garis = w.ink
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(38.dp, 12.dp, 38.dp, 40.dp)) {
+        item { val topi = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp); Box(Modifier.fillMaxWidth().height(30.dp).background(u, topi).border(2.5.dp, garis, topi)) }
         item { Column(Modifier.kertas(garis)) {
-            Box(Modifier.fillMaxWidth().height(28.dp).background(u).drawBehind { drawLine(HITAM, Offset(0f, size.height), Offset(size.width, size.height), 5f) })
             Canvas(Modifier.fillMaxWidth().height(100.dp).padding(top = 12.dp)) { val s = size.height / 44; val dx = (size.width - 64 * s) / 2 - 28 * s
                 drawContext.transform.translate(dx, -24 * s); mataSoka(e, s); pipiSoka(s, u, 35, 85); drawContext.transform.translate(-dx, 24 * s)
                 val t = 3.dp.toPx(); val lt = 40.dp.toPx()
