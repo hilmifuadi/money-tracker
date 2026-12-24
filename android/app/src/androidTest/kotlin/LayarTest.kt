@@ -103,10 +103,10 @@ class LayarTest {
         }
         hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
         if (Build.VERSION.SDK_INT >= 36) { Thread.sleep(2_500); hp.executeShellCommand("screencap -p /data/local/tmp/uji/36-e2-masih.png") }
-        // Pop-up melayang beberapa detik dan digambar ulang; kalau telat, orang mengetuknya dari laci.
-        fun masuk() = Gudang.antre.value.any { it.status == "kunci" }
-        for (i in 1..6) { val t = hp.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)catat"))), 2_000); if (t == null) hp.openNotification() else runCatching { t.click() }; Thread.sleep(1500); if (masuk()) break }
-        tunggu("masuk antrean") { masuk() }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
+        // Tombolnya dijalankan dari notifikasinya, karena pop-up bergerak dan mengetuknya jadi balapan.
+        val n = c.getSystemService(android.app.NotificationManager::class.java).activeNotifications.first { it.tag == u.toString() }.notification
+        n.actions.first { it.title == "Catat" }.actionIntent.send()
+        tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
     }
 
