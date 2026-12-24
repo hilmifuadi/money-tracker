@@ -2,12 +2,14 @@
 <html lang="id"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prototipe layar utama</title>
-<meta name="claude:search" content="Prototipe interaktif layar utama SobatKas, app pencatat uang. Satu layar yang bisa ditukar antara mode Amplop dan mode Kalender, dengan empat tema warna termasuk gelap dan empat keadaan, dicoba di dalam HP tiruan. Gaya kertas dan garis tegas dengan maskot struk belanja bernama Soka. Mockup, purwarupa, UI prototype.">
-<!-- PROTOTIPE, SEKALI PAKAI. Versi 2: satu layar utama dengan mode Amplop dan Kalender, empat tema. Versi 1 (tiga arah) ada di riwayat cabang ini. Data contoh, tidak ada yang disimpan. -->
+<meta name="claude:search" content="Prototipe interaktif layar utama SobatKas, app pencatat uang. Satu layar yang bisa ditukar antara mode Amplop dan mode Kalender, dengan enam tema warna termasuk tiga yang gelap dan empat keadaan, dicoba di dalam HP tiruan. Gaya kertas dan garis tegas dengan maskot struk belanja bernama Soka. Mockup, purwarupa, UI prototype.">
+<!-- PROTOTIPE, SEKALI PAKAI. Versi 2: satu layar utama dengan mode Amplop dan Kalender, enam tema. Versi 1 (tiga arah) ada di riwayat cabang ini. Data contoh, tidak ada yang disimpan. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
 <style>
 :root{color-scheme:light;--u:#ff86bb;--muda:#ffe3ef;--ink:#0b0e14;--abu:#565b66;--kertas:#fff;--garis:#0b0e14;--latar:var(--u);--alas:var(--muda);--isi:var(--u);--tipis:#cfd3da;--merah:#b3001e;--hijau:#0a6b3d;--fokus:#1746ff}
-:root[data-w=gelap]{color-scheme:dark;--u:#8fb0cc;--muda:#2c353e;--ink:#f1f4f6;--abu:#aab4bd;--kertas:#1d2227;--garis:#f1f4f6;--latar:#111417;--alas:#111417;--isi:#3d566c;--tipis:#434c55;--merah:#ff9c8f;--hijau:#86d6a6;--fokus:#ffffff}
+:root[data-w=baja]{color-scheme:dark;--u:#d9947c;--muda:#4c566a;--ink:#eceff4;--abu:#c9d1de;--kertas:#3b4252;--garis:#eceff4;--latar:#2e3440;--alas:#2e3440;--isi:#4a6890;--tipis:#68748c;--merah:#ffb3b8;--hijau:#b5d6a0;--fokus:#fff}
+:root[data-w=hutan]{color-scheme:dark;--u:#dbbc7f;--muda:#4a565c;--ink:#f3ead3;--abu:#cbc6b0;--kertas:#38444a;--garis:#f3ead3;--latar:#2d353b;--alas:#2d353b;--isi:#4f6b4c;--tipis:#66747a;--merah:#ffaaa8;--hijau:#b9d695;--fokus:#fff}
+:root[data-w=kopi]{color-scheme:dark;--u:#fabd2f;--muda:#544c47;--ink:#fbf1c7;--abu:#d9c9a6;--kertas:#403b38;--garis:#fbf1c7;--latar:#32302f;--alas:#32302f;--isi:#8a4a1e;--tipis:#75695f;--merah:#ffa79a;--hijau:#c9d35c;--fokus:#fff}
 :root[data-w=toska]{--u:#3fd9c4;--muda:#d6f8f2}:root[data-w=kuning]{--u:#ffd23f;--muda:#fff3c4}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--latar);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -101,7 +103,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
 {
 const $=i=>document.getElementById(i),rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toLocaleString('id-ID'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),jml=(a,f=x=>x.n)=>a.reduce((s,x)=>s+f(x),0);
 const KEAD={biasa:'Hari biasa',akhir:'Akhir periode',baru:'Baru mulai',mati:'HP pemilik mati'};
-const WARNA={pink:['Pink stabilo','#ff86bb'],toska:['Toska','#3fd9c4'],kuning:['Kuning','#ffd23f'],gelap:['Gelap','linear-gradient(90deg,#111417 50%,#8fb0cc 50%)']};
+const WARNA={pink:['Pink stabilo','#ff86bb'],toska:['Toska','#3fd9c4'],kuning:['Kuning','#ffd23f'],baja:['Baja','linear-gradient(90deg,#2e3440 34%,#4a6890 34% 67%,#d9947c 67%)'],hutan:['Hutan','linear-gradient(90deg,#2d353b 34%,#4f6b4c 34% 67%,#dbbc7f 67%)'],kopi:['Kopi','linear-gradient(90deg,#32302f 34%,#8a4a1e 34% 67%,#fabd2f 67%)']};
 const B='Bank Contoh',R='Nusapay Rani',M='Nusapay Dimas',C='Tunai',HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const AWAL={[B]:1250000,[R]:180000,[M]:95000,[C]:400000},JATAH={Makan:1400000,Rumah:1500000,Belanja:700000,Transportasi:400000,Hiburan:300000},TOTAL=4800000;
 // [hari, nama, nominal, kategori, akun, pencatat]
