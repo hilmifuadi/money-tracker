@@ -30,7 +30,7 @@ class Utama : Activity() {
         val pref = Siaga.pref(this)
 
         judul("1. Server semalaman")
-        val alamat = isian("Alamat penghubung dan kodenya, https://…", pref.getString("alamat", "")!!)
+        val alamat = isian("Alamat penghubung dan kodenya, https://…", pref.getString("alamat", null) ?: BuildConfig.ALAMAT)
         val menit = isian("Jarak ping dalam menit (1, 4, 9, atau 15)", pref.getInt("menit", 9).toString(), InputType.TYPE_CLASS_NUMBER)
         tombol("Izinkan jalan di latar") { mintaBaterai() }
         tombol("Mulai siaga") {
@@ -43,8 +43,8 @@ class Utama : Activity() {
         }
         tombol("Hentikan siaga") { stopService(Intent(this, Siaga::class.java)) }
         tombol("Lihat hasil di browser") {
-            val a = pref.getString("alamat", "")!!
-            if (a.isEmpty()) pesan("Mulai siaga dulu") else buka(Uri.parse(a))
+            val a = alamat.text.toString().trim()
+            if (a.startsWith("https://")) buka(Uri.parse(a)) else pesan("Isi alamat dulu")
         }
 
         judul("2. Menyambungkan AI")

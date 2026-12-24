@@ -14,3 +14,4 @@ ws.close(); await tidur(3000);
 const h = await (await fetch(`${A}/${K}`)).text();
 for (const s of ["dijawab", "tidak dijawab", "tidak tersambung", "putus", "baterai 80%", "&#60;b"]) assert.ok(h.includes(s), s);
 console.log("lulus");
+process.exit(); // sambungan WebSocket bisa menahan Node tetap hidup

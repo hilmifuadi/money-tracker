@@ -13,11 +13,11 @@ Buat akun gratis di <https://dash.cloudflare.com/sign-up>, tanpa kartu. Lalu dar
 3. Buat kode acak: `[guid]::NewGuid().ToString('N')`
 4. `npx wrangler secret put KODE` lalu tempel kode tadi.
 
-Alamat untuk app: `https://sobatkas-uji.nama.workers.dev/KODE`. Siapa pun yang punya alamat lengkap ini bisa melihat hasil uji.
+Alamat untuk app: `https://sobatkas-uji.nama.workers.dev/KODE`. Simpan sebagai secret `ALAMAT_UJI` di GitHub supaya terisi sendiri di app. APK dari GitHub Actions terkunci dengan alamat itu, karena hasil build repo publik bisa diunduh orang lain. Siapa pun yang punya alamat lengkap ini bisa melihat hasil uji.
 
 ## B. Tes server semalaman
 
-1. Isi alamat, biarkan jarak ping 9 menit, ketuk **Izinkan jalan di latar**, lalu **Mulai siaga**.
+1. Alamat sudah terisi dan bisa diubah. Biarkan jarak ping 9 menit, ketuk **Izinkan jalan di latar**, lalu **Mulai siaga**.
 2. Matikan Wi-Fi, cabut pengisi daya, matikan layar, dan biarkan semalaman (minimal 8 jam). Jangan tutup notifikasinya.
 3. Paginya buka **Lihat hasil di browser**. Penghubung bertanya tiap 30 menit; yang dicari adalah berapa persen dijawab dalam 10 detik.
 4. Malam kedua, ulangi tanpa mengizinkan jalan di latar, untuk melihat bedanya.

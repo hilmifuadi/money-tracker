@@ -19,7 +19,11 @@ jobs:
         with: { gradle-version: "9.6.0" }
       - run: gradle :app:lintDebug --console=plain
       - if: github.ref_type == 'tag'
-        run: gradle :app:assembleDebug --console=plain
+        run: |
+          gradle :app:assembleDebug --console=plain
+          # Repo ini publik: APK dikunci karena berisi alamat dan kode penghubung uji.
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:ALAMAT_UJI -in app/build/outputs/apk/debug/app-debug.apk -out app-uji.apk.enc
+        env: { ALAMAT_UJI: "${{ secrets.ALAMAT_UJI }}" }
       - if: github.ref_type == 'tag'
         uses: actions/upload-artifact@v7
-        with: { name: sobatkas-uji, path: prototype/app-uji/android/app/build/outputs/apk/debug/app-debug.apk }
+        with: { name: sobatkas-uji, path: prototype/app-uji/android/app-uji.apk.enc }

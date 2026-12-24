@@ -33,15 +33,14 @@ export class Ruang extends DurableObject {
       const [klien, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       this.catat("tersambung");
-      if ((await this.ctx.storage.getAlarm()) === null) {
-        await this.ctx.storage.put("mulai", Date.now());
-        await this.ctx.storage.setAlarm(Date.now() + this.jeda);
-      }
+      await this.ctx.storage.put("mulai", Date.now());
+      if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + this.jeda);
       return new Response(null, { status: 101, webSocket: klien });
     }
     if (aksi === "hapus" && req.method === "POST") {
       this.ctx.storage.sql.exec("DELETE FROM log");
       await this.ctx.storage.delete("tunggu");
+      if (!this.ctx.getWebSockets().length) await this.ctx.storage.deleteAlarm();
       return new Response(null, { status: 303, headers: { Location: new URL(req.url).pathname.replace(/\/hapus$/, "") } });
     }
     return this.hasil(new URL(req.url).pathname.split("/")[1]);
