@@ -94,6 +94,8 @@ class LayarTest {
     }
 
     @Test fun c_popupScreenshot() {
+        // Android 15 ke atas menahan semua pop-up selama 2 menit setelah HP menyala.
+        Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
         contoh(); buka(); ins.runOnMainSync { Siaga.nyalakan(c) }; tunggu("siaga hidup") { Siaga.hidup }; tunggu("foto terakhir diingat") { Hp.fotoTerakhir > 0 }; hp.pressHome()
         val u = c.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "Screenshot_uji.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots"); put(MediaStore.Images.Media.IS_PENDING, 1) })!!
         c.contentResolver.openOutputStream(u)!!.use { it.write(Ai.contoh) }; c.contentResolver.update(u, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
