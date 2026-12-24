@@ -79,11 +79,10 @@ object Kabar {
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
     private fun kirim(tag: String, b: Notification.Builder, nomor: Int = 1) {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        // Android 16 menumpuk notifikasi yang tidak berkelompok dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
-        if (Build.VERSION.SDK_INT >= 36) {
-            nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
-            b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-        }
+        // Android menumpuk sendiri notifikasi yang tidak berkelompok (mulai yang keempat; di Android 16 lebih cepat), dan pop-up yang sedang tampil bisa ikut tertarik. Jadi kelompoknya dibuat sendiri.
+        b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+        // Sebelum Android 16, kelompok tanpa induk tetap tampil satu per satu.
+        if (Build.VERSION.SDK_INT >= 36) nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
         nm.notify(tag, nomor, b.build())
     }
     /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya bergantian 1 dan 2 supaya HP menganggapnya baru dan memunculkannya lagi. */

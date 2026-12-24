@@ -141,7 +141,7 @@ class LayarTest {
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
         // Beruntun secepat mungkin: tiap kabar harus sempat tampil.
-        repeat(10) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
+        repeat(60) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
