@@ -79,29 +79,28 @@ object Kabar {
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
     private fun kirim(tag: String, b: Notification.Builder, nomor: Int = 1) {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        // Android 16 menumpuk notifikasi yang tidak berkelompok dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
-        if (Build.VERSION.SDK_INT >= 36) {
-            nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
-            b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-        }
+        // Android menumpuk sendiri notifikasi yang tidak berkelompok (mulai yang keempat; di Android 16 lebih cepat), dan pop-up yang sedang tampil bisa ikut tertarik. Jadi kelompoknya dibuat sendiri.
+        b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+        // Sebelum Android 16, kelompok tanpa induk tetap tampil satu per satu.
+        if (Build.VERSION.SDK_INT >= 36) nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
         nm.notify(tag, nomor, b.build())
     }
-    /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya bergantian 1 dan 2 supaya HP menganggapnya baru dan memunculkannya lagi. */
+    /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya selalu baru. Nomor yang dipakai ulang saat pop-up lamanya sedang ditutup membuat Android ikut menutup pop-up barunya. */
     private val nomor = HashMap<String, Int>()
-    /** Pop-up yang diganti saat baru muncul kadang ditelan Android, jadi tiap kabar diberi waktu tampil. Karena itu jangan dipanggil dua kali beruntun dari benang layar. */
+    /** Tiap kabar tampil minimal 1 detik supaya sempat terbaca. Karena itu jangan dipanggil dua kali beruntun dari benang layar. */
     private val tampil = HashMap<String, Long>()
     private fun ganti(tag: String, b: Notification.Builder, diam: Boolean = false) {
         val sisa = synchronized(this) { (tampil[tag] ?: 0) + 1_000 - SystemClock.elapsedRealtime() }; if (sisa > 0) Thread.sleep(sisa)
         synchronized(this) { tampil[tag] = SystemClock.elapsedRealtime(); pasang(tag, b, diam) }
     }
     private fun pasang(tag: String, b: Notification.Builder, diam: Boolean) {
-        val lama = nomor[tag] ?: nm.activeNotifications.firstOrNull { it.tag == tag }?.id ?: 2
-        if (diam) return kirim(tag, b.setOnlyAlertOnce(true), lama)
-        kirim(tag, b, 3 - lama); nm.cancel(tag, lama); nomor[tag] = 3 - lama
+        val lama = nomor[tag] ?: nm.activeNotifications.firstOrNull { it.tag == tag }?.id ?: 0
+        if (diam && lama > 0) return kirim(tag, b.setOnlyAlertOnce(true), lama)
+        kirim(tag, b, lama + 1); nm.cancel(tag, lama); nomor[tag] = lama + 1
     }
     private const val INDUK = "soka"
     @Synchronized fun tutup(tag: String) {
-        nm.cancel(tag, 1); nm.cancel(tag, 2); nomor.remove(tag); tampil.remove(tag)
+        (nm.activeNotifications.filter { it.tag == tag }.map { it.id } + listOfNotNull(nomor.remove(tag))).toSet().forEach { nm.cancel(tag, it) }; tampil.remove(tag)
         if (nm.activeNotifications.none { it.notification.group == INDUK && it.tag != INDUK && it.tag != tag }) nm.cancel(INDUK, 1)
     }
     /** Bukunya sudah tidak ada di HP ini, jadi kabarnya juga. */

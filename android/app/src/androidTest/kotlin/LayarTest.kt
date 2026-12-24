@@ -100,7 +100,7 @@ class LayarTest {
         contoh(); buka(); ins.runOnMainSync { Siaga.nyalakan(c) }; tunggu("siaga hidup") { Siaga.hidup }; tunggu("foto terakhir diingat") { Hp.fotoTerakhir > 0 }; hp.pressHome()
         val u = c.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "Screenshot_uji.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots"); put(MediaStore.Images.Media.IS_PENDING, 1) })!!
         c.contentResolver.openOutputStream(u)!!.use { it.write(Ai.contoh) }; c.contentResolver.update(u, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-        if (hp.wait(Until.findObject(By.text("Catat yang ini?")), 15_000) == null) {
+        if (runCatching { melayang("Catat yang ini?") }.isFailure) {
             potret("e1-gagal"); val n = hp.executeShellCommand("dumpsys notification --noredact").lines().filter { "sobatkas" in it || "HeadsUp" in it }.take(12).joinToString("\n")
             fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
         }
@@ -118,12 +118,23 @@ class LayarTest {
     private fun tekan(tag: String, tombol: String) = kabar().first { k -> k.tag == tag && k.notification.actions.orEmpty().any { it.title == tombol } }.notification.actions.first { it.title == tombol }.actionIntent.send()
     /** Mengetuk tombol di pop-up seperti orang. Pop-up-nya bergerak, jadi bila ketukannya meleset, tombolnya dijalankan dari notifikasinya. */
     private fun sentuh(tag: String, tombol: String, jadi: () -> Boolean) {
-        runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() }
+        // Tanpa menunggu layar diam: di Android 14 menunggunya lebih lama daripada umur pop-up-nya.
+        val atur = androidx.test.uiautomator.Configurator.getInstance(); val diam = atur.waitForIdleTimeout; atur.waitForIdleTimeout = 0
+        try { runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() } } finally { atur.waitForIdleTimeout = diam }
         repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
-    /** Terlihat di layar tanpa membuka laci notifikasi. */
-    private fun melayang(teks: String) { if (hp.wait(Until.hasObject(By.textContains(teks)), 10_000) != true) { potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" }) } }
+    /** Catatan sistem tentang pop-up yang benar-benar dipasang (true) dan dilepas (false) di layar: waktu, kunci notifikasi, lalu keadaannya. */
+    private val barisPopup = Regex("""^\s*(\d+)\.(\d{3}).*\[(.*sobatkas.*),([01])]""")
+    private fun catatanPopup() = hp.executeShellCommand("logcat -b events -d -v epoch -s sysui_heads_up_status").lines().mapNotNull { b -> barisPopup.find(b)?.groupValues?.let { Triple((it[1] + it[2]).toLong(), it[3], it[4] == "1") } }
+    private fun pernahMelayang(teks: String): Boolean { val c = catatanPopup(); return kabar().any { k -> teks in k.notification.extras.getString("android.title").orEmpty() && c.any { (w, kunci, ya) -> ya && kunci == k.key && w >= k.postTime - 100 } } }
+    /** Notifikasinya melayang tanpa laci dibuka, menurut catatan sistem sendiri. Mencari teksnya di layar tidak bisa dipercaya: di Android 14 pencariannya telat sampai pop-up-nya hilang, dan di Android 12 isi laci yang tertutup ikut terbaca. */
+    private fun melayang(teks: String) {
+        val batas = System.currentTimeMillis() + 10_000; while (System.currentTimeMillis() < batas) { if (pernahMelayang(teks)) return; Thread.sleep(100) }
+        catatanPopup().takeLast(12).forEach { android.util.Log.i("UJI", "$it") }; hp.executeShellCommand("logcat -b events -d -v epoch").lines().filter { "heads_up" in it }.takeLast(5).forEach { android.util.Log.i("UJI", it) }
+        for (b in listOf("NotifHeadsUpLog", "NotifInterruptLog")) hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService $b").lines().filter { "sobatkas|" in it && "importance < HIGH" !in it }.takeLast(14).forEach { android.util.Log.i("UJI", it.trim().take(300)) }
+        potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" })
+    }
 
     /** Tawaran, "kubaca dulu", dua pertanyaan, lalu hasilnya: semuanya harus melayang sendiri. */
     @Test fun c_rantaiPopup() {
@@ -132,12 +143,12 @@ class LayarTest {
         // Lacinya sudah berisi beberapa kabar lama, seperti di HP yang dipakai sehari-hari: Android lalu ingin menumpuknya.
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
-        // Beruntun secepat mungkin: tidak boleh ada kabar yang tertelan pop-up sebelumnya.
-        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
+        // Beruntun secepat mungkin: tiap kabar harus sempat tampil.
+        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Thread.sleep(1_000); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
-        // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
-        Thread.sleep(8_000); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
+        // Pembanding: pengingat memang tidak boleh melayang. Lalu tunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
+        assertFalse("pengingat ikut melayang", pernahMelayang("Pengingat lama")); Thread.sleep(8_000); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
         sentuh("rantai", "Keluar") { kini().tanya == Tanya.AKUN }; melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
         sentuh("rantai", "Tunai") { kini().tanya == null }; melayang("Tercatat!"); potret("e7-tercatat")
         assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }

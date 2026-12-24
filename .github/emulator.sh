@@ -12,6 +12,6 @@ if [ $R -ne 0 ]; then
   grep -E "TestRunner: (started|finished|failed)|FATAL EXCEPTION|AndroidRuntime" logcat.txt | cut -c1-250 | tail -60
   echo "=== APP DAN SISTEM"; grep -E "ANR in|not responding|Displayed io.github|START u0 .*sobatkas|Process .*sobatkas.*(died|has died)|WindowManager: .*(ANR|timed out)" logcat.txt | cut -c1-250 | head -40
 fi
-grep "UJI" logcat.txt | cut -c1-200
+grep "UJI" logcat.txt | cut -c1-420
 [ $R -ne 0 ] && exit $R
 timeout 400 bash .github/cek-rilis.sh android/app/build/outputs/apk/release/app-release.apk
