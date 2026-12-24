@@ -141,6 +141,24 @@ class LayarTest {
         assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
     }
 
+    /** Sementara: membandingkan cara mengganti notifikasi, untuk mencari kenapa pop-up kadang tidak muncul lagi. */
+    @Test fun c_ukurGanti() {
+        Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
+        contoh(); buka(); hp.pressHome(); Thread.sleep(1_500); Kabar.bersih()
+        val nm = c.getSystemService(android.app.NotificationManager::class.java); val gagal = java.util.TreeMap<String, Int>(); var awal = 0
+        fun n(saluran: String, judul: String, grup: Boolean) = android.app.Notification.Builder(c, saluran).setSmallIcon(R.drawable.ikon_kecil).setContentTitle(judul).setContentText("uji").apply { if (grup) setGroup("soka").setGroupAlertBehavior(android.app.Notification.GROUP_ALERT_CHILDREN) }.build()
+        for (cara in listOf("timpa", "baru", "tutupdulu", "kelompok")) for (jeda in listOf(0L, 800L)) { val kunci = "$cara-$jeda"; gagal[kunci] = 0
+            repeat(5) { i ->
+                nm.cancelAll(); Thread.sleep(700); var isi = 0; while (kabar().size < 2 && isi < 3) { nm.notify("isi", ++isi, n("kabar", "Isi laci", cara == "kelompok")); Thread.sleep(400) }; awal = kabar().size
+                val a = "Awal $kunci $i"; val b = "Lanjut $kunci $i"; val g = cara == "kelompok"
+                nm.notify("u", 1, n("tawar", a, g)); if (hp.wait(Until.hasObject(By.text(a)), 6_000) != true) gagal[kunci] = gagal[kunci]!! + 100
+                Thread.sleep(jeda)
+                when (cara) { "timpa" -> nm.notify("u", 1, n("hasil", b, g)); "tutupdulu" -> { nm.cancel("u", 1); nm.notify("u", 2, n("hasil", b, g)) }; else -> { nm.notify("u", 2, n("hasil", b, g)); nm.cancel("u", 1) } }
+                if (hp.wait(Until.hasObject(By.text(b)), 5_000) != true) gagal[kunci] = gagal[kunci]!! + 1
+            } }
+        android.util.Log.i("UJI", "ukur (isi awal $awal, 100 = tawaran gagal): $gagal"); nm.cancelAll(); fail("UKUR isi awal $awal: $gagal")
+    }
+
     @Test fun d_cadangan() {
         contoh(); val b = Gudang.buku.value; val kode = Hp.kodePemulihan; val file = kunciDenganKode(kode, Gudang.isiCadangan(Hp.peti())); val ruang = Hp.ruang; val umum = Hp.kunciHp.umum.b64()
         assertNull(bukaDenganKode(kodeBaru(), file)); mulaiUlang(); assertTrue(Gudang.buku.value.rekam.isEmpty())
