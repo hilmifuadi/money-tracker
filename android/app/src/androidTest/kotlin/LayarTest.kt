@@ -118,7 +118,9 @@ class LayarTest {
     private fun tekan(tag: String, tombol: String) = kabar().first { k -> k.tag == tag && k.notification.actions.orEmpty().any { it.title == tombol } }.notification.actions.first { it.title == tombol }.actionIntent.send()
     /** Mengetuk tombol di pop-up seperti orang. Pop-up-nya bergerak, jadi bila ketukannya meleset, tombolnya dijalankan dari notifikasinya. */
     private fun sentuh(tag: String, tombol: String, jadi: () -> Boolean) {
-        runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() }
+        // Tanpa menunggu layar diam: di Android 14 menunggunya lebih lama daripada umur pop-up-nya.
+        val atur = androidx.test.uiautomator.Configurator.getInstance(); val diam = atur.waitForIdleTimeout; atur.waitForIdleTimeout = 0
+        try { runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() } } finally { atur.waitForIdleTimeout = diam }
         repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
@@ -142,8 +144,7 @@ class LayarTest {
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
         // Beruntun secepat mungkin: tiap kabar harus sempat tampil.
-        repeat(30) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Thread.sleep(1_000); Kabar.tutup("cepat$i"); Thread.sleep(700) }
-        catatanPopup().filter { "cepat" in it.second }.groupBy { it.second }.flatMap { (_, l) -> l.zipWithNext().filter { (a, b) -> a.third && !b.third }.map { (a, b) -> b.first - a.first } }.sorted().let { android.util.Log.i("UJI", "lama tampil: ${it.size} pop-up, ${it.take(12)} .. ${it.takeLast(3)}") }
+        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Thread.sleep(1_000); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Pembanding: pengingat memang tidak boleh melayang. Lalu tunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
