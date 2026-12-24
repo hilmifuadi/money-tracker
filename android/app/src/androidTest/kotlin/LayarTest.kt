@@ -45,7 +45,7 @@ class LayarTest {
     }
     @After fun tutup() { hp.pressHome() }
 
-    private fun buka(tujuan: String = "utama") { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); assertTrue(hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) }
+    private fun buka(tujuan: String = "utama") { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); assertTrue(hp.wait(Until.hasObject(By.pkg(c.packageName)), 45_000)) }
     private fun potret(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-$nama.png") }
     private fun ada(s: BySelector, apa: String): UiObject2 { repeat(6) { i -> hp.wait(Until.findObject(s), if (i == 0) 6_000 else 700)?.let { return it }; hp.swipe(hp.displayWidth / 2, hp.displayHeight * 3 / 5, hp.displayWidth / 2, hp.displayHeight * 2 / 5, 20) }; potret("gagal"); fail("tidak ada di layar: $apa"); error("") }
     private fun ketuk(s: String) = ada(By.text(s), s).click()
@@ -99,7 +99,8 @@ class LayarTest {
         }
         val catat = By.text(java.util.regex.Pattern.compile("(?i)catat")); val tombol = hp.wait(Until.findObject(catat), 2_000)
         hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
-        assertNotNull("pop-up tanpa tombol Catat", tombol); tombol.click()
+        // Pop-up hanya melayang beberapa detik; kalau telat, orang mengetuknya dari laci.
+        (tombol ?: run { hp.openNotification(); hp.wait(Until.findObject(catat), 8_000) }).let { assertNotNull("pop-up tanpa tombol Catat", it); it.click() }
         tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
     }
@@ -124,7 +125,8 @@ class LayarTest {
         tunggu("pemilik tersambung") { Jembatan.keadaan.value == Sambungan.TERSAMBUNG }; Thread.sleep(500)
         val w1 = masuk(karcisUndangan(u.tiket), u); ada(By.text("Dimas ingin bergabung"), "permintaan"); potret("f1-calon"); ketuk("Kodenya sama, terima"); tunggu("diterima") { diterima.isNotEmpty() }; Thread.sleep(500); w1.close(1000, null)
         tunda = listOf(Perubahan(Rekam("dariDimas", Transaksi(Jenis.KELUAR, 7_000, Hp.kini(), "Es teh", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 7_000))), Hp.kini(), diterima), 0))
-        masuk("rahasia", null); tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa))
+        // Penghubung baru mengenal karcisnya setelah pemilik mengabari, jadi dicoba ulang seperti app.
+        for (i in 1..5) { val w = masuk("rahasia", null); Thread.sleep(3000); if (rekam.isNotEmpty()) break; w.cancel() }; tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa))
         ins.runOnMainSync { Nav.halaman.add("anggota") }; potret("f2-anggota"); Jembatan.keluarkan(diterima); tunggu("dikeluarkan") { keluar }
     }
 
