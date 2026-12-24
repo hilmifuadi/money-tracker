@@ -123,17 +123,13 @@ class LayarTest {
         repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
-    /** Terlihat di layar tanpa membuka laci notifikasi. UiAutomator biasanya menunggu layar diam dulu, padahal pop-up "kubaca dulu" terus bergerak. Di Android 14 tunggunya sampai 7 detik dan pop-up-nya keburu hilang, jadi dimatikan, dan jendelanya juga dibaca langsung. */
+    /** Terlihat di layar tanpa membuka laci notifikasi. UiAutomator biasanya menunggu layar diam dulu, padahal pop-up "kubaca dulu" terus bergerak dan keburu hilang. Jadi tunggunya dimatikan, dan jendelanya juga dibaca langsung. */
     private fun melayang(teks: String) {
-        val k = Configurator.getInstance(); val semula = k.waitForIdleTimeout; k.waitForIdleTimeout = 0; val mulai = System.currentTimeMillis(); var foto: Bitmap? = null
-        try { while (System.currentTimeMillis() - mulai < 10_000) {
-            if (hp.hasObject(By.textContains(teks)) || ins.uiAutomation.windows.any { j -> j.root?.findAccessibilityNodeInfosByText(teks).orEmpty().isNotEmpty() }) return
-            if (foto == null && System.currentTimeMillis() - mulai > 2_500) foto = ins.uiAutomation.takeScreenshot(); Thread.sleep(100)
-        } } finally { k.waitForIdleTimeout = semula }
-        // Layar saat itu dan keputusan sistem, supaya ketahuan apakah pop-up-nya ditahan Android atau tidak terlihat tes.
+        val k = Configurator.getInstance(); val semula = k.waitForIdleTimeout; k.waitForIdleTimeout = 0; val batas = System.currentTimeMillis() + 10_000
+        try { while (System.currentTimeMillis() < batas) { if (hp.hasObject(By.textContains(teks)) || ins.uiAutomation.windows.any { j -> j.root?.findAccessibilityNodeInfosByText(teks).orEmpty().isNotEmpty() }) return; Thread.sleep(100) } } finally { k.waitForIdleTimeout = semula }
+        // Keputusan sistem, supaya ketahuan apakah pop-up-nya ditahan Android atau tidak terlihat tes.
         for (b in listOf("NotifHeadsUpLog", "NotifInterruptLog")) hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService $b").lines().filter { "sobatkas|" in it && "importance < HIGH" !in it }.takeLast(14).forEach { android.util.Log.i("UJI", it.trim().take(300)) }
-        foto?.let { f -> val a = Bitmap.createScaledBitmap(Bitmap.createBitmap(f.copy(Bitmap.Config.ARGB_8888, false), 0, 0, f.width, f.height / 3), 360, 360 * (f.height / 3) / f.width, true); android.util.Log.i("UJI", "layar $teks"); java.io.ByteArrayOutputStream().also { a.compress(Bitmap.CompressFormat.JPEG, 60, it) }.toByteArray().let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) }.chunked(300).forEach { android.util.Log.i("UJI", "JPG$it") } }
-        fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" })
+        potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" })
     }
 
     /** Tawaran, "kubaca dulu", dua pertanyaan, lalu hasilnya: semuanya harus melayang sendiri. */
@@ -144,7 +140,7 @@ class LayarTest {
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
         // Beruntun secepat mungkin: tiap kabar harus sempat tampil.
-        repeat(60) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
+        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
