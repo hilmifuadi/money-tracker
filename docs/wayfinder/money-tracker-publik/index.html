@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Peta wayfinder</title>
+<meta name="claude:search" content="Peta keputusan langsung dari sebuah wayfinder untuk proyek besar, bergaya kertas tempel: pohon kartu kertas yang tumbuh dari titik mulai, bercabang, lalu menyatu ke tujuan, bisa di-zoom, digeser, dicari dan difokuskan, dengan peta mini, grafik progres, laju per minggu dan perkiraan selesai. Mirip roadmap, peta konsep, mind map, atau papan progres proyek di papan gabus.">
+<script>try{if(localStorage.getItem('wv-mode')==='gelap')document.documentElement.classList.add('gelap')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Caveat:wght@700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:light-dark(#ead6b0,#1b1824);--fg:light-dark(#231e2e,#f4ecda);--card:light-dark(#fffdf6,#262233);--muted:light-dark(#f5ead2,#2f2a3d);
+--mfg:light-dark(#45392a,#d2c7b0);--ink:light-dark(#231e2e,#e9dfc8);--shadow:light-dark(#231e2e,#000000);
+--yel:#ffd23f;--onyel:#231e2e;--mint:light-dark(#9fe3c1,#1d4a37);--koral:light-dark(#ff9b85,#5a2a22);--langit:light-dark(#a7c8ff,#23365e);--kuning:light-dark(#ffe27a,#5a4a17);
+--ok:light-dark(#1d8a52,#46b67a);--tape:light-dark(rgb(255 255 255 / .6),rgb(255 255 255 / .16));
+--dots:light-dark(rgb(120 80 30 / .12),rgb(255 255 255 / .04));--grid:light-dark(rgb(35 30 46 / .07),rgb(233 223 200 / .05))}
+:root.gelap{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg) radial-gradient(circle at 20% 30%,var(--dots) 0 1px,transparent 2px) 0 0/9px 9px;color:var(--fg);font:16px/1.55 Lexend,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bricolage Grotesque",Lexend,sans-serif;font-weight:800;letter-spacing:-.015em;margin:0}
+.hand{font-family:Caveat,"Comic Sans MS",cursive;font-weight:700}
+button,input{font:inherit;color:inherit}
+.paper{background:var(--card);border:2px solid var(--ink);border-radius:10px;box-shadow:5px 5px 0 var(--shadow)}
+.tape{position:absolute;top:-12px;left:50%;width:84px;height:22px;margin-left:-42px;background:var(--tape);border:1px solid rgb(35 30 46 / .12);rotate:-3deg}
+.wrap{max-width:1400px;margin:0 auto;padding:0 20px}
+header .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:center;padding:34px 0 18px}
+.top h1{font-size:clamp(32px,5.4vw,52px);line-height:1.05}
+.dest{margin:14px 0 0;font-size:17px;max-width:66ch;display:inline-block;position:relative;padding:12px 16px;background:var(--kuning);border:2px solid var(--ink);border-radius:8px;box-shadow:4px 4px 0 var(--shadow);rotate:-.6deg}
+.dest b{font-weight:600}
+.pct{position:relative;padding:18px 22px 14px;text-align:center;rotate:2deg;background:var(--card)}
+.pct span{display:block;font:800 clamp(48px,8vw,76px)/1 "Bricolage Grotesque",sans-serif}
+.pct small{font-size:24px;line-height:1.1;display:block;margin-top:4px}
+.bar{height:22px;background:var(--card);border:2px solid var(--ink);border-radius:8px;overflow:hidden;box-shadow:3px 3px 0 var(--shadow)}
+.bar i{display:block;height:100%;background:var(--yel) repeating-linear-gradient(-45deg,transparent 0 10px,rgb(35 30 46 / .12) 10px 20px);border-right:2px solid var(--ink);transition:width .4s}
+.figs{display:flex;flex-wrap:wrap;gap:10px;padding:18px 0 8px}
+.fig{display:flex;align-items:baseline;gap:8px;padding:6px 12px;border:2px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--shadow);font-size:15px}
+.fig b{font:800 22px "Bricolage Grotesque",sans-serif}
+main{max-width:1400px;margin:0 auto;padding:16px 20px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0 12px}
+.tools input{height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--card);padding:0 14px;font-size:16px;flex:1 1 220px;max-width:340px}
+.tools input:focus-visible{outline:none;box-shadow:3px 3px 0 var(--shadow)}
+.btn{height:44px;border:2px solid var(--ink);border-radius:8px;background:var(--card);padding:0 14px;cursor:pointer;font-size:14px;font-weight:500;box-shadow:2px 2px 0 var(--shadow);transition:translate .12s,box-shadow .12s}
+.btn:active{translate:2px 2px;box-shadow:0 0 0 var(--shadow)}
+.btn[aria-pressed=true]{background:var(--yel);color:var(--onyel);font-weight:600}
+.chip{border-radius:99px}.chip[aria-pressed=true]{background:var(--card);color:var(--fg);font-weight:500}.chip[aria-pressed=false]{opacity:.5;text-decoration:line-through;box-shadow:none}
+.zb{min-width:44px;font-size:18px}
+button:focus-visible,.node:focus-visible{outline:3px solid #2341b5;outline-offset:3px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin:0 0 12px}
+.legend i{display:inline-block;width:14px;height:14px;border:2px solid var(--ink);border-radius:4px;margin-right:6px;vertical-align:-2px}
+#stage{position:relative;height:min(74vh,820px);border:2px solid var(--ink);border-radius:14px;box-shadow:6px 6px 0 var(--shadow);background:var(--card);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;overflow:hidden;touch-action:none;cursor:grab}
+#stage.drag{cursor:grabbing}
+#stage>svg{width:100%;height:100%;display:block}
+svg text{font-family:Lexend,sans-serif}svg .hand{font-family:Caveat,cursive;font-weight:700}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;font-size:26px}
+#mini{position:absolute;right:14px;bottom:14px;width:200px;height:130px;background:var(--card);border:2px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--shadow);cursor:pointer}
+#mini svg{width:100%;height:100%;display:block}
+#hint{position:absolute;left:14px;bottom:14px;font-size:20px;background:var(--kuning);border:2px solid var(--ink);border-radius:6px;padding:2px 12px;rotate:-1deg}
+.node{cursor:pointer}.node .dot{display:none}
+.far .node .card{display:none}.far .node .dot{display:inline;r:var(--r,30px)}
+.edge,.dot{vector-effect:non-scaling-stroke}.far .edge{stroke-width:1.2px}
+.dim{opacity:.12}.edge,.node{transition:opacity .2s}
+@keyframes wob{50%{rotate:1.5deg}}
+#detail{position:absolute;top:22px;right:16px;width:min(380px,calc(100% - 32px));max-height:calc(100% - 40px);overflow:auto;padding:20px;display:none;cursor:auto}
+#detail.on{display:block}
+#detail h3{font-size:22px;line-height:1.2;margin:8px 0 8px;padding-right:44px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border:2px solid var(--ink);border-radius:99px;margin-right:6px}
+#detail p{margin:6px 0}.lbl{font-size:20px;margin-top:10px;line-height:1}
+#close{position:absolute;top:10px;right:10px;width:44px;height:44px;font-size:22px;padding:0}
+.prog{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;margin-top:40px;align-items:start}
+.sec{position:relative;padding:22px 20px 18px}
+.sec h2{font-size:24px;margin-bottom:12px}
+#chart{width:100%;height:240px;display:block}
+.kpi{display:grid;gap:16px}
+.kpi div{padding:12px 16px;border:2px solid var(--ink);border-radius:8px;box-shadow:4px 4px 0 var(--shadow)}
+.kpi div:nth-child(1){background:var(--mint);rotate:-1deg}.kpi div:nth-child(2){background:var(--langit);rotate:.8deg}.kpi div:nth-child(3){background:var(--kuning);rotate:-.5deg}
+.kpi b{display:block;font:800 30px/1.1 "Bricolage Grotesque",sans-serif}.kpi span{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:30px 24px;margin-top:40px}
+.panel h2{font-size:22px;margin:-22px -20px 12px;padding:14px 20px 10px;border-bottom:2px solid var(--ink);border-radius:8px 8px 0 0}
+.panel:nth-child(1) h2{background:var(--yel);color:var(--onyel)}.panel:nth-child(2) h2{background:var(--koral)}.panel:nth-child(3) h2{background:var(--mint)}.panel:nth-child(4) h2{background:var(--langit)}.panel:nth-child(5) h2{background:var(--muted)}
+.panel:nth-child(odd){rotate:-.4deg}.panel:nth-child(even){rotate:.4deg}
+.panel ul{list-style:none;margin:0;padding:0}.panel li{padding:9px 0;border-bottom:2px dashed var(--muted)}
+.panel li:last-child{border-bottom:0}
+.panel li button{all:unset;cursor:pointer;font-weight:600}.panel li button:hover{text-decoration:underline wavy;text-underline-offset:4px}
+.g{color:var(--mfg);font-size:14px}
+details summary{cursor:pointer;color:var(--mfg);padding:8px 0}
+footer{font-size:22px;padding:30px 20px 50px;max-width:1400px;margin:0 auto;text-align:center}
+a{color:inherit;font-weight:600}
+@media(max-width:760px){header .top{grid-template-columns:1fr}.pct{justify-self:start}.prog{grid-template-columns:1fr}#mini{width:130px;height:90px}#hint{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="top"><div><h1 id="title">Peta wayfinder</h1><p class="dest" id="dest">Memuat peta…</p></div>
+  <div class="pct paper"><div class="tape"></div><span id="pctv">–</span><small class="hand">keputusan beres</small></div></div>
+  <div class="bar"><i id="barfill" style="width:0"></i></div>
+  <div class="figs" id="figs"></div>
+</div></header>
+<main>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Cari tiket…" aria-label="Cari tiket">
+    <span style="display:flex;gap:8px;flex-wrap:wrap" role="group" aria-label="Tampilan">
+      <button class="btn" data-view="all" aria-pressed="true">Semua</button>
+      <button class="btn" data-view="left" aria-pressed="false">Sisa jalan</button>
+      <button class="btn" data-view="next" aria-pressed="false">Bisa diambil</button>
+    </span>
+    <span id="types" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+    <span style="display:flex;gap:8px;margin-left:auto">
+      <button class="btn zb" id="zout" aria-label="Perkecil">−</button><button class="btn zb" id="zin" aria-label="Perbesar">+</button><button class="btn" id="zfit">Tampilkan semua</button><button class="btn" id="mode"></button>
+    </span>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div id="stage"><div class="empty hand" id="empty">Memuat peta…</div>
+    <div id="hint" class="hand">seret · scroll atau cubit buat zoom · klik tiket buat lihat rutenya</div>
+    <div id="mini" aria-label="Peta mini"></div>
+    <aside id="detail" class="paper" role="dialog" aria-label="Detail tiket"><div class="tape"></div><button id="close" class="btn" aria-label="Tutup">×</button><div id="dbody"></div></aside>
+  </div>
+  <section class="prog">
+    <div class="sec paper"><div class="tape"></div><h2>Progres dari waktu ke waktu</h2><svg id="chart" role="img" aria-label="Grafik keputusan selesai per hari"></svg></div>
+    <div><h2 style="font-size:24px;margin-bottom:14px">Ritme</h2><div class="kpi" id="kpi"></div></div>
+  </section>
+  <div class="grid">
+    <section class="panel sec paper"><h2>Bisa diambil sekarang</h2><ul id="frontier"></ul></section>
+    <section class="panel sec paper"><h2>Perlu perhatian</h2><ul id="stuck"></ul></section>
+    <section class="panel sec paper"><h2>Keputusan terbaru</h2><ul id="decided"></ul></section>
+    <section class="panel sec paper"><h2>Belum jelas (kabut)</h2><ul id="fog"></ul></section>
+    <section class="panel sec paper"><h2>Di luar lingkup</h2><ul id="out"></ul></section>
+  </div>
+</main>
+<footer id="foot" class="hand">Peta ini dibaca dari tracker oleh /wayfinder-visual sync. Tracker tetap sumber utamanya.</footer>
+<script src="https://cdn.jsdelivr.net/npm/elkjs@0.9.3/lib/elk.bundled.js"></script>
+<script>
+{
+const ST={resolved:['Selesai','var(--mint)'],frontier:['Bisa diambil','var(--yel)'],claimed:['Diklaim','var(--langit)'],blocked:['Terblok','var(--muted)'],out:['Di luar lingkup','var(--koral)']};
+const TXT=s=>s==='frontier'?'var(--onyel)':'var(--fg)';
+const TY={research:'Riset',prototype:'Prototipe',grilling:'Grilling',task:'Tugas'};
+const NW=210,NH=74,DAY=864e5;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
+const fmtD=d=>d.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
+const tilt=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))|0;return ((Math.abs(h)%5)-2)*.7;};
+let meta=null,tickets=[],hist=[],gotT=false,gotM=false,byId={},live=[];
+let view='all',types=new Set(Object.keys(TY)),sel=null,query='',firstFit=true;
+let G={W:800,H:400,pos:{},vis:[]},T={k:1,x:0,y:0};
+
+$('legend').innerHTML=Object.values(ST).map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('');
+$('types').innerHTML=Object.entries(TY).map(([k,n])=>`<button class="btn chip" data-type="${k}" aria-pressed="true">${n}</button>`).join('');
+
+const stateOf=t=>t.status==='resolved'||t.status==='out'?t.status:(t.status==='claimed'||t.assignee)?'claimed':
+  (t.blockedBy||[]).some(b=>byId[b]&&!['resolved','out'].includes(byId[b].status))?'blocked':'frontier';
+const kids=id=>live.filter(t=>(t.blockedBy||[]).includes(id));
+
+// ---------- header, lists, progress ----------
+function renderInfo(){
+  const done=live.filter(t=>t.st==='resolved').length,pct=live.length?Math.round(done*100/live.length):0;
+  const cnt=k=>live.filter(t=>t.st===k).length;
+  if(meta){$('title').textContent=meta.title||'Peta wayfinder';document.title=meta.title||'Peta wayfinder';
+    $('dest').innerHTML='<b>Tujuan:</b> '+esc(meta.destination||'belum ditulis');}
+  else if(gotM)$('dest').textContent='Belum ada data. Jalankan /wayfinder-visual sync.';
+  $('pctv').textContent=live.length?pct+'%':'–';$('barfill').style.width=pct+'%';
+  $('figs').innerHTML=[[done,'selesai dari '+live.length,'var(--mint)'],[cnt('frontier'),'bisa diambil','var(--yel)'],[cnt('claimed'),'diklaim','var(--langit)'],[cnt('blocked'),'terblok','var(--muted)'],[(meta?.fog||[]).length,'area kabut','var(--card)']]
+    .map(([v,l,c],i)=>`<span class="fig" style="background:${c};${i===1?'color:var(--onyel);':''}rotate:${(i%2?.8:-.8)}deg"><b>${v}</b>${l}</span>`).join('');
+  const item=(t,g)=>`<li><button data-id="${esc(t.id)}">${esc(t.title)}</button>${g?`<div class="g">${esc(g)}</div>`:''}</li>`;
+  const list=(arr,f,n=8)=>arr.length?arr.slice(0,n).map(f).join('')+(arr.length>n?`<li><details><summary>${arr.length-n} lagi</summary><ul>${arr.slice(n).map(f).join('')}</ul></details></li>`:''):'<li class="g">Belum ada.</li>';
+  const fr=live.filter(t=>t.st==='frontier').map(t=>({t,u:desc(t.id).size})).sort((a,b)=>b.u-a.u);
+  $('frontier').innerHTML=list(fr,({t,u})=>item(t,`${TY[t.type]||t.type} · membuka ${u} tiket`));
+  const now=Date.now();
+  const stuck=live.filter(t=>t.st==='claimed'&&t.claimedAt&&now-Date.parse(t.claimedAt)>7*DAY).sort((a,b)=>Date.parse(a.claimedAt)-Date.parse(b.claimedAt));
+  $('stuck').innerHTML=list(stuck,t=>item(t,`Diklaim ${Math.floor((now-Date.parse(t.claimedAt))/DAY)} hari oleh ${t.assignee||'?'}`));
+  const dec=live.filter(t=>t.st==='resolved').sort((a,b)=>String(b.resolvedAt||'').localeCompare(String(a.resolvedAt||'')));
+  $('decided').innerHTML=list(dec,t=>item(t,t.answer));
+  $('fog').innerHTML=list((meta?.fog||[]),f=>`<li>${esc(f)}</li>`,20);
+  $('out').innerHTML=list(tickets.filter(t=>t.st==='out'),t=>item(t,t.answer));
+  if(meta?.syncedAt)$('foot').textContent='Terakhir disinkron '+new Date(meta.syncedAt).toLocaleString('id-ID')+(meta.tracker?' dari '+meta.tracker:'')+'. Tracker tetap sumber utamanya.';
+  drawChart();renderKpi(done);
+}
+function renderKpi(done){
+  const h=hist.slice().sort((a,b)=>a.date.localeCompare(b.date)),rem=live.length-done;
+  let v=null;if(h.length>1){const last=h[h.length-1],tgt=Date.parse(last.date)-14*DAY;
+    const base=h.filter(p=>Date.parse(p.date)<=tgt).pop()||h[0],days=(Date.parse(last.date)-Date.parse(base.date))/DAY;
+    if(days>0)v=(last.resolved-base.resolved)/days*7;}
+  const eta=v>0?fmtD(new Date(Date.now()+rem/v*7*DAY)):'belum bisa dihitung';
+  $('kpi').innerHTML=`<div><b>${v==null?'–':v.toFixed(1)}</b><span>keputusan per minggu (2 minggu terakhir)</span></div>
+  <div><b>${rem}</b><span>keputusan tersisa menuju tujuan</span></div>
+  <div><b>${esc(eta)}</b><span>perkiraan tiba kalau ritmenya sama (tiket baru dari kabut belum dihitung)</span></div>`;
+}
+function drawChart(){
+  const svg=$('chart'),w=svg.clientWidth||600,h=240,p={l:36,r:12,t:12,b:28};
+  const d=hist.slice().sort((a,b)=>a.date.localeCompare(b.date));
+  if(d.length<2){svg.innerHTML=`<text class="hand" x="${w/2}" y="${h/2}" text-anchor="middle" fill="var(--fg)" font-size="24">Grafik muncul setelah dua hari sync.</text>`;return;}
+  const t0=Date.parse(d[0].date),t1=Date.parse(d[d.length-1].date),ym=Math.max(...d.map(q=>q.total),1);
+  const X=t=>p.l+(Date.parse(t)-t0)/(t1-t0||1)*(w-p.l-p.r),Y=v=>h-p.b-v/ym*(h-p.t-p.b);
+  const ln=k=>d.map((q,i)=>(i?'L':'M')+X(q.date).toFixed(1)+','+Y(q[k]).toFixed(1)).join('');
+  const ticks=[0,Math.round(ym/2),ym],L=d[d.length-1];
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+  svg.innerHTML=ticks.map(v=>`<line x1="${p.l}" x2="${w-p.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-opacity=".15" stroke-width="2" stroke-dasharray="${v?'4 6':''}"/><text x="${p.l-8}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mfg)">${v}</text>`).join('')+
+  `<path d="${ln('resolved')}L${X(L.date)},${Y(0)}L${X(d[0].date)},${Y(0)}Z" fill="var(--mint)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="${ln('total')}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="7 6"/>
+  <line x1="${p.l}" x2="${w-p.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ink)" stroke-width="2.5"/>
+  <text x="${p.l}" y="${h-6}" font-size="12" fill="var(--mfg)">${esc(fmtD(new Date(t0)))}</text>
+  <text x="${w-p.r}" y="${h-6}" text-anchor="end" font-size="12" fill="var(--mfg)">${esc(fmtD(new Date(t1)))}</text>
+  <text class="hand" x="${X(L.date)-8}" y="${Y(L.total)+26}" text-anchor="end" font-size="22" fill="var(--fg)">total tiket</text>
+  <text class="hand" x="${X(L.date)-8}" y="${Y(L.resolved)+26}" text-anchor="end" font-size="22" fill="var(--fg)">yang sudah beres</text>`;
+}
+new ResizeObserver(()=>drawChart()).observe($('chart'));
+
+// ---------- graph ----------
+function anc(id,s=new Set()){(byId[id]?.blockedBy||[]).forEach(b=>{if(byId[b]&&!s.has(b)){s.add(b);anc(b,s)}});return s;}
+function desc(id,s=new Set()){kids(id).forEach(k=>{if(!s.has(k.id)){s.add(k.id);desc(k.id,s)}});return s;}
+function visible(){
+  let v=live.filter(t=>types.has(t.type)||!TY[t.type]);
+  if(view==='left')v=v.filter(t=>t.st!=='resolved');
+  if(view==='next'){const ids=new Set();live.filter(t=>t.st==='frontier'||t.st==='claimed').forEach(t=>{ids.add(t.id);kids(t.id).forEach(k=>ids.add(k.id))});v=v.filter(t=>ids.has(t.id));}
+  return v;
+}
+async function layout(){
+  const vis=visible(),ids=new Set(vis.map(t=>t.id)),fogN=(meta?.fog||[]).length;
+  const E=[],hasKid=new Set(),hasPar=new Set();
+  vis.forEach(t=>(t.blockedBy||[]).forEach(b=>{if(ids.has(b)){E.push(['n'+b,'n'+t.id]);hasKid.add(b);hasPar.add(t.id)}}));
+  vis.forEach(t=>{if(!hasPar.has(t.id))E.push(['start','n'+t.id]);if(!hasKid.has(t.id))E.push(['n'+t.id,fogN?'fog':'dest'])});
+  if(fogN)E.push(['fog','dest']);
+  const nodes=['start',...vis.map(t=>'n'+t.id),...(fogN?['fog']:[]),'dest'];
+  const pos={},wOf=id=>id==='start'?130:id==='dest'?240:NW,hOf=id=>id==='dest'?96:NH;
+  try{
+    if(!window.ELK)throw 0;
+    const g=await new ELK().layout({id:'root',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.layered.nodePlacement.strategy':'NETWORK_SIMPLEX',
+      'elk.layered.spacing.nodeNodeBetweenLayers':'110','elk.spacing.nodeNode':'30','elk.padding':'[top=50,left=50,bottom=50,right=50]','elk.layered.crossingMinimization.strategy':'LAYER_SWEEP'},
+      children:nodes.map(id=>({id,width:wOf(id),height:hOf(id),layoutOptions:id==='start'?{'elk.layered.layering.layerConstraint':'FIRST'}:id==='dest'?{'elk.layered.layering.layerConstraint':'LAST'}:{}})),
+      edges:E.map(([s,t],i)=>({id:'e'+i,sources:[s],targets:[t]}))});
+    g.children.forEach(c=>pos[c.id]={x:c.x,y:c.y,w:c.width,h:c.height});
+    G={W:g.width,H:g.height,pos,vis,E};
+  }catch(e){ // shortcut: simple layered fallback when ELK fails to load
+    const memo={},d=id=>memo[id]??(memo[id]=Math.max(0,...(byId[id].blockedBy||[]).filter(b=>ids.has(b)).map(b=>1+d(b))));
+    const cols=[];vis.forEach(t=>{const c=d(t.id)+1;(cols[c]=cols[c]||[]).push('n'+t.id)});
+    cols[0]=['start'];const tail=fogN?[['fog'],['dest']]:[['dest']];tail.forEach(c=>cols.push(c));
+    const rows=Math.max(...cols.map(c=>c?.length||0));
+    cols.forEach((c,ci)=>(c||[]).forEach((id,ri)=>pos[id]={x:50+ci*(NW+110),y:50+((rows-c.length)/2+ri)*(NH+30),w:wOf(id),h:hOf(id)}));
+    G={W:100+cols.length*(NW+110)+40,H:100+rows*(NH+30),pos,vis,E};
+  }
+}
+function wrap2(s,n){s=String(s||'');if(s.length<=n)return[s];let i=s.lastIndexOf(' ',n);if(i<8)i=n;const a=s.slice(0,i),b=s.slice(i).trim();return[a,b.length>n?b.slice(0,n-1)+'…':b];}
+function drawGraph(){
+  const stage=$('stage');$('empty').style.display=live.length?'none':'grid';
+  if(!live.length){$('empty').textContent=gotT?'Belum ada tiket. Jalankan /wayfinder-visual sync.':'Memuat peta…';}
+  const {pos,vis,E}=G,P=id=>pos[id];
+  const curve=(a,b)=>{const x1=a.x+a.w,y1=a.y+a.h/2,x2=b.x,y2=b.y+b.h/2,m=Math.max(40,(x2-x1)/2);return `M${x1},${y1} C${x1+m},${y1} ${x2-m},${y2} ${x2},${y2}`;};
+  let e='',n='';
+  (E||[]).forEach(([s,t])=>{const a=P(s),b=P(t);if(!a||!b)return;const src=byId[s.slice(1)],real=s[0]==='n'&&t[0]==='n',done=real&&src.st==='resolved';
+    e+=`<path class="edge" data-s="${esc(s)}" data-t="${esc(t)}" d="${curve(a,b)}" fill="none" stroke="var(--ink)" stroke-opacity="${real?(done?.9:.45):.25}" stroke-width="${done?3:2}" ${real?(done?'':'stroke-dasharray="7 6"'):'stroke-dasharray="2 7"'} stroke-linecap="round"/>`;});
+  vis.forEach(t=>{const p=P('n'+t.id);if(!p)return;const [nm,c]=ST[t.st],l=wrap2(t.title,23),r=tilt(t.id),tc=TXT(t.st);
+    n+=`<g class="node" tabindex="0" role="button" data-id="${esc(t.id)}" aria-label="${esc(t.title)}, ${nm}" transform="translate(${p.x},${p.y})">
+    <g class="card" transform="rotate(${r} ${NW/2} ${NH/2})"><rect x="6" y="6" width="${NW}" height="${NH}" rx="10" fill="var(--shadow)"/>
+    <rect width="${NW}" height="${NH}" rx="10" fill="${c}" stroke="var(--ink)" stroke-width="2.5" ${t.st==='blocked'?'stroke-dasharray="8 5"':''}/>
+    ${t.st==='frontier'||t.st==='claimed'?`<rect x="${NW/2-26}" y="-10" width="52" height="18" fill="var(--tape)" transform="rotate(-4 ${NW/2} 0)"/>`:''}
+    <text class="hand" x="14" y="24" font-size="19" fill="${tc}" fill-opacity=".8">${esc((TY[t.type]||t.type||'').toLowerCase())} · ${esc(nm.toLowerCase())}</text>
+    ${l.map((s,i)=>`<text x="14" y="${46+i*17}" font-size="14" font-weight="600" fill="${tc}">${esc(s)}</text>`).join('')}</g>
+    <circle class="dot" cx="${NW/2}" cy="${NH/2}" r="30" fill="${c}" stroke="var(--ink)" stroke-width="2.5"/></g>`;});
+  const s=P('start');if(s)n+=`<g transform="translate(${s.x},${s.y}) rotate(-3 ${s.w/2} ${NH/2})"><rect x="5" y="5" width="${s.w}" height="${NH}" rx="${NH/2}" fill="var(--shadow)"/><rect width="${s.w}" height="${NH}" rx="${NH/2}" fill="var(--ink)"/><text class="hand" x="${s.w/2}" y="${NH/2+9}" text-anchor="middle" font-size="30" fill="var(--card)">mulai!</text></g>`;
+  const f=P('fog');if(f)n+=`<g transform="translate(${f.x},${f.y})"><path d="M30,${NH-8} C4,${NH-8} 4,24 34,26 C40,4 80,2 92,18 C104,2 150,4 154,26 C190,20 ${f.w},40 ${f.w-14},${NH-8} Z" fill="var(--card)" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="6 5"/><text class="hand" x="${f.w/2}" y="${NH/2+4}" text-anchor="middle" font-size="24" fill="var(--fg)">kabut</text><text x="${f.w/2}" y="${NH/2+22}" text-anchor="middle" font-size="12" fill="var(--mfg)">${(meta?.fog||[]).length} hal belum jelas</text></g>`;
+  const d=P('dest');if(d){const dl=wrap2(meta?.destination||'Tujuan',28);
+    n+=`<g transform="translate(${d.x},${d.y}) rotate(2 ${d.w/2} ${d.h/2})"><rect x="7" y="7" width="${d.w}" height="${d.h}" rx="10" fill="var(--shadow)"/><rect width="${d.w}" height="${d.h}" rx="10" fill="var(--koral)" stroke="var(--ink)" stroke-width="3"/>
+    <rect x="${d.w/2-30}" y="-11" width="60" height="20" fill="var(--tape)" transform="rotate(5 ${d.w/2} 0)"/>
+    <text class="hand" x="16" y="32" font-size="28" fill="var(--fg)">tujuan ★</text>${dl.map((s,i)=>`<text x="16" y="${56+i*17}" font-size="13.5" font-weight="600" fill="var(--fg)">${esc(s)}</text>`).join('')}</g>`;}
+  let svg=stage.querySelector(':scope>svg');
+  if(!svg){svg=document.createElementNS('http://www.w3.org/2000/svg','svg');stage.prepend(svg);}
+  svg.innerHTML=`<g id="vp">${e}${n}</g>`;
+  $('mini').innerHTML=`<svg viewBox="0 0 ${G.W} ${G.H}" preserveAspectRatio="xMidYMid meet">${vis.map(t=>{const p=P('n'+t.id);return p?`<rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="12" fill="${ST[t.st][1]}" stroke="var(--ink)" stroke-width="${Math.max(G.W,G.H)/220}"/>`:''}).join('')}
+  <rect id="mvp" fill="none" stroke="#2341b5" stroke-width="${Math.max(G.W,G.H)/90}"/></svg>`;
+  applyHL();apply();
+}
+// ---------- highlight: selection route + search ----------
+function applyHL(){
+  const svg=$('stage').querySelector('svg');if(!svg)return;
+  let keep=null;
+  if(sel&&byId[sel]){keep=new Set([sel,...anc(sel),...desc(sel)]);}
+  else if(query){keep=new Set(G.vis.filter(t=>t.title.toLowerCase().includes(query)).map(t=>t.id));}
+  svg.querySelectorAll('.node').forEach(g=>g.classList.toggle('dim',!!keep&&!keep.has(g.dataset.id)));
+  svg.querySelectorAll('.edge').forEach(p=>{const s=p.dataset.s,t=p.dataset.t;
+    p.classList.toggle('dim',!!keep&&!(s[0]==='n'&&t[0]==='n'&&keep.has(s.slice(1))&&keep.has(t.slice(1))));});
+}
+// ---------- pan / zoom ----------
+const vpSize=()=>{const r=$('stage').getBoundingClientRect();return{w:r.width,h:r.height};};
+function apply(){const vp=$('vp');if(vp)vp.setAttribute('transform',`translate(${T.x},${T.y}) scale(${T.k})`);
+  $('stage').classList.toggle('far',T.k<.45);$('stage').style.setProperty('--r',Math.min(44,8/T.k)+'px');
+  const m=$('mvp'),{w,h}=vpSize();if(m){m.setAttribute('x',-T.x/T.k);m.setAttribute('y',-T.y/T.k);m.setAttribute('width',w/T.k);m.setAttribute('height',h/T.k);}}
+const clampK=k=>Math.min(2,Math.max(.04,k));
+function zoomAt(k2,px,py){k2=clampK(k2);T.x=px-(px-T.x)*k2/T.k;T.y=py-(py-T.y)*k2/T.k;T.k=k2;apply();}
+function fit(){const {w,h}=vpSize();T.k=clampK(Math.min(w/G.W,h/G.H)*.95);T.x=(w-G.W*T.k)/2;T.y=(h-G.H*T.k)/2;apply();}
+// a long thin map fits as an unreadable strip: fill the height instead and start at the work you can take now
+function home(){fit();const {w,h}=vpSize();if(G.H*T.k>=h*.45)return;T.k=clampK(Math.min(.5,h*.85/G.H));T.y=(h-G.H*T.k)/2;
+  const f=G.vis.filter(t=>t.st==='frontier'||t.st==='claimed').map(t=>G.pos['n'+t.id]).filter(Boolean).sort((a,b)=>a.x-b.x)[0];
+  T.x=f?w*.3-f.x*T.k:20;apply();}
+function flyTo(id){const p=G.pos['n'+id];if(!p)return;const {w,h}=vpSize();T.k=Math.max(T.k,.85);T.x=w/2-(p.x+NW/2)*T.k;T.y=h/2-(p.y+NH/2)*T.k;apply();}
+const stage=$('stage'),pts=new Map();let moved=0,last=null,pinch=null;
+stage.addEventListener('wheel',ev=>{if(ev.target.closest('#detail'))return;ev.preventDefault();const r=stage.getBoundingClientRect();zoomAt(T.k*Math.exp(-ev.deltaY*.0015),ev.clientX-r.left,ev.clientY-r.top);},{passive:false});
+stage.addEventListener('pointerdown',ev=>{if(ev.target.closest('#detail,#mini'))return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});moved=0;last={x:ev.clientX,y:ev.clientY};stage.classList.add('drag');
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),k:T.k};}});
+addEventListener('pointermove',ev=>{if(!pts.has(ev.pointerId))return;pts.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()],r=stage.getBoundingClientRect();zoomAt(pinch.k*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);moved=99;return;}
+  const dx=ev.clientX-last.x,dy=ev.clientY-last.y;moved+=Math.abs(dx)+Math.abs(dy);last={x:ev.clientX,y:ev.clientY};T.x+=dx;T.y+=dy;apply();});
+const up=ev=>{pts.delete(ev.pointerId);if(pts.size<2)pinch=null;if(!pts.size)stage.classList.remove('drag');};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+$('mini').addEventListener('pointerdown',ev=>{const go=e=>{const r=$('mini').getBoundingClientRect(),s=Math.min(r.width/G.W,r.height/G.H),ox=(r.width-G.W*s)/2,oy=(r.height-G.H*s)/2;
+  const gx=(e.clientX-r.left-ox)/s,gy=(e.clientY-r.top-oy)/s,{w,h}=vpSize();T.x=w/2-gx*T.k;T.y=h/2-gy*T.k;apply();};
+  go(ev);const mv=e=>go(e),en=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',en)};addEventListener('pointermove',mv);addEventListener('pointerup',en);});
+// light by default, whatever the viewer's app theme; the choice is a per-viewer convenience
+const setMode=g=>{document.documentElement.classList.toggle('gelap',g);$('mode').textContent=g?'☀ Terang':'☾ Gelap';$('mode').setAttribute('aria-label',g?'Ganti ke mode terang':'Ganti ke mode gelap');try{localStorage.setItem('wv-mode',g?'gelap':'terang')}catch(e){}};
+setMode(document.documentElement.classList.contains('gelap'));$('mode').onclick=()=>setMode(!document.documentElement.classList.contains('gelap'));
+$('zin').onclick=()=>{const {w,h}=vpSize();zoomAt(T.k*1.3,w/2,h/2)};$('zout').onclick=()=>{const {w,h}=vpSize();zoomAt(T.k/1.3,w/2,h/2)};$('zfit').onclick=fit;
+// ---------- interactions ----------
+function show(id){const t=byId[id];if(!t)return;sel=id;applyHL();const [nm,c]=ST[t.st],u=safeUrl(t.url),dn=desc(id).size,an=anc(id);
+  const pend=[...an].filter(a=>byId[a].st!=='resolved').length;
+  $('dbody').innerHTML=`<span class="tag" style="background:${c};color:${TXT(t.st)}">${esc(nm)}</span><span class="g">${esc(TY[t.type]||t.type||'')}</span>
+  <h3>${esc(t.title)}</h3><p class="g">Membuka ${dn} tiket di depannya · ${pend} tiket di belakangnya belum selesai</p>
+  ${t.question?`<div class="lbl hand">pertanyaannya</div><p>${esc(t.question)}</p>`:''}${t.answer?`<div class="lbl hand">jawabannya</div><p>${esc(t.answer)}</p>`:''}
+  ${(t.blockedBy||[]).length?`<div class="lbl hand">nunggu</div><p>${t.blockedBy.map(b=>esc(byId[b]?.title||b)).join(', ')}</p>`:''}
+  ${t.assignee?`<div class="lbl hand">diklaim oleh</div><p>${esc(t.assignee)}${t.claimedAt?' sejak '+esc(fmtD(new Date(t.claimedAt))):''}</p>`:''}
+  ${u?`<p><a href="${esc(u)}">Buka tiket di tracker</a></p>`:''}`;
+  $('detail').classList.add('on');}
+function clearSel(){sel=null;$('detail').classList.remove('on');applyHL();}
+stage.addEventListener('click',ev=>{if(moved>5||ev.target.closest('#detail,#mini'))return;const g=ev.target.closest('.node');g?show(g.dataset.id):clearSel();});
+document.addEventListener('click',ev=>{const b=ev.target.closest('.panel [data-id]');if(b){const id=b.dataset.id;if(!G.pos['n'+id]){view='all';types=new Set(Object.keys(TY));syncCtl();relayout(false).then(()=>{flyTo(id);show(id)})}else{flyTo(id);show(id)}stage.scrollIntoView({behavior:'smooth',block:'center'})}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')clearSel();const g=ev.target.closest?.('.node');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();show(g.dataset.id)}});
+$('close').onclick=clearSel;
+$('q').addEventListener('input',ev=>{query=ev.target.value.trim().toLowerCase();sel=null;$('detail').classList.remove('on');applyHL();
+  const m=query&&G.vis.find(t=>t.title.toLowerCase().includes(query));if(m)flyTo(m.id);});
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;syncCtl();relayout(true)});
+$('types').addEventListener('click',ev=>{const b=ev.target.closest('[data-type]');if(!b)return;const k=b.dataset.type;types.has(k)?types.delete(k):types.add(k);syncCtl();relayout(true);});
+function syncCtl(){document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===view));
+  document.querySelectorAll('[data-type]').forEach(b=>b.setAttribute('aria-pressed',types.has(b.dataset.type)));}
+async function relayout(refit){await layout();drawGraph();if(refit||firstFit){home();firstFit=false;}}
+// ---------- data ----------
+let tmr=null;
+function onData(){clearTimeout(tmr);tmr=setTimeout(()=>{byId={};tickets.forEach(t=>byId[t.id]=t);tickets.forEach(t=>t.st=stateOf(t));
+  live=tickets.filter(t=>t.st!=='out').sort((a,b)=>(a.n??0)-(b.n??0));renderInfo();relayout(false);},120);}
+const timer=setTimeout(()=>{if(!gotT)$('empty').textContent='Data belum termuat. Coba muat ulang halaman.'},10000);
+// File mode (any agent, no Claude needed): wayfinder-data.js beside this page sets window.WAYFINDER_DATA.
+// A <script> tag (not fetch) so it also works from file://; re-read every 5 s so an open page follows each sync.
+function fromFile(){
+  let lastJson='';
+  const load=()=>{const s=document.createElement('script');s.src='wayfinder-data.js?t='+Date.now();
+    s.onload=()=>{s.remove();const d=window.WAYFINDER_DATA;if(!d)return;const j=JSON.stringify(d);if(j===lastJson)return;lastJson=j;
+      gotM=gotT=true;clearTimeout(timer);meta=d.meta||null;tickets=(d.tickets||[]).map(t=>({...t,id:String(t.id)}));hist=(d.history||[]).filter(h=>h&&h.date);onData();};
+    s.onerror=()=>{s.remove();if(!gotT){clearTimeout(timer);$('dest').textContent='Data peta belum ada.';$('empty').textContent='wayfinder-data.js belum ada di samping halaman ini. Jalankan /wayfinder-visual sync.';}};
+    document.head.appendChild(s);};
+  load();setInterval(load,5000);
+}
+(async()=>{
+  if(!window.claude){fromFile();return;}
+  const db=await window.claude.use('db');
+  if(!db){clearTimeout(timer);$('dest').textContent='Database peta tidak tersedia di tampilan ini (perlu login claude.ai).';$('empty').textContent='Peta tidak bisa dimuat di sini.';return;}
+  db.doc('map/meta').onSnapshot(s=>{gotM=true;meta=s.exists?s.data():null;onData()},()=>{gotM=true;onData()});
+  db.collection('tickets').onSnapshot(q=>{gotT=true;clearTimeout(timer);tickets=q.docs.map(d=>({...d.data(),id:String(d.data().id||d.id)}));onData()},()=>{gotT=true;clearTimeout(timer);onData()});
+  db.collection('history').onSnapshot(q=>{hist=q.docs.map(d=>d.data()).filter(h=>h&&h.date);onData()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
