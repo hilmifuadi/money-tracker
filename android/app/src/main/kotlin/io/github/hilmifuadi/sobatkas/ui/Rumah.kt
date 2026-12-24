@@ -109,11 +109,10 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
 
 // ---------- Layar utama
 @Composable private fun LayarUtama(a: Utama, b: Buku, v: Int) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 4.dp, 16.dp, 28.dp)) {
-    val sambung by Jembatan.keadaan.collectAsState(); val antre by Gudang.antre.collectAsState()
+    val sambung by Jembatan.keadaan.collectAsState(); val halang by Jembatan.terhalang.collectAsState(); val antre by Gudang.antre.collectAsState()
     Row(verticalAlignment = Alignment.CenterVertically) { T(b.info?.nama ?: "Buku", Modifier.weight(1f), 17.sp, 800); Ikon("setel", "Setelan") { Nav.ke("setelan") } }
-    if (Hp.anggota && sambung != Sambungan.TERSAMBUNG && Hp.salinan > 0) Info("tidur", "HP ${b.info?.pemilik} sedang tidak tersambung. Ini salinan ${Hp.salinan.tanggal().sebut().lowercase()} pukul ${jam(Hp.salinan)}. Catatanmu aman dan dikirim nanti.")
-    val tunggu = antre.count { it.asal.isEmpty() && it.status !in setOf("selesai", "batal", "antre") }
-    if (tunggu > 0) Info("mikir", "$tunggu gambar atau kalimat menunggu dibaca. Belum dihitung ke saldo.") { if (Hp.pemilik && Hp.ai.isEmpty()) Nav.tujuan("ai") else { Gudang.bangunkanAntre(); Antrean.dorong() } }
+    if (Hp.anggota && sambung != Sambungan.TERSAMBUNG && Hp.salinan > 0) Info("tidur", (if (sambung == Sambungan.PEMILIK_MATI) "HP ${b.info?.pemilik} sedang tidak tersambung." else if (halang) "Penghubung belum bisa dijangkau dari jaringan ini. Coba Wi-Fi atau data seluler lain." else "Belum tersambung ke HP ${b.info?.pemilik}.") + " Ini salinan ${Hp.salinan.tanggal().sebut().lowercase()} pukul ${jam(Hp.salinan)}. Catatanmu aman dan dikirim nanti.")
+    kalimatAntre(antre, if (Hp.anggota) Gudang.namaOrang(PEMILIK) else "", sambung)?.let { s -> Info("mikir", s) { if (Hp.pemilik && Hp.ai.isEmpty()) Nav.tujuan("ai") else { Gudang.bangunkanAntre(); Antrean.dorong() } } }
     KartuKabar(a, b, v)
 
     val r = RoundedCornerShape(10.dp)

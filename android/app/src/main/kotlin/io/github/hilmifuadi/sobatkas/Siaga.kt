@@ -65,7 +65,9 @@ object Kabar {
         nm.createNotificationChannels(listOf(
             NotificationChannel("siaga", "Soka siaga", NotificationManager.IMPORTANCE_MIN),
             NotificationChannel("tawar", "Catat yang ini?", NotificationManager.IMPORTANCE_HIGH).apply { description = "Muncul setelah screenshot" },
-            NotificationChannel("kabar", "Hasil dan pengingat", NotificationManager.IMPORTANCE_DEFAULT),
+            // Tingkat saluran yang sudah pernah dibuat tidak bisa dinaikkan app, jadi hasil punya saluran baru dan "kabar" tinggal untuk pengingat.
+            NotificationChannel("hasil", "Hasil Catat", NotificationManager.IMPORTANCE_HIGH).apply { description = "Muncul setelah kamu mengetuk Catat"; setSound(null, null) },
+            NotificationChannel("kabar", "Pengingat", NotificationManager.IMPORTANCE_DEFAULT),
             NotificationChannel("penting", "Butuh perhatianmu", NotificationManager.IMPORTANCE_HIGH)))
     }
 
@@ -75,40 +77,52 @@ object Kabar {
     private fun tombol(teks: String, aksi: String, vararg x: Pair<String, String>) = Notification.Action.Builder(null as Icon?, teks, PendingIntent.getBroadcast(c, (aksi + x.joinToString { it.second }).hashCode(),
         Intent(c, Tindakan::class.java).setAction(aksi + "#" + x.joinToString("#") { it.second }).putExtra("aksi", aksi).apply { x.forEach { putExtra(it.first, it.second) } }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
-    private fun kirim(tag: String, b: Notification.Builder) {
+    private fun kirim(tag: String, b: Notification.Builder, nomor: Int = 1) {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         // Android 16 menumpuk notifikasi yang tidak berkelompok dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
         if (Build.VERSION.SDK_INT >= 36) {
             nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
             b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
         }
-        nm.notify(tag, 1, b.build())
+        nm.notify(tag, nomor, b.build())
+    }
+    /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya bergantian 1 dan 2 supaya HP menganggapnya baru dan memunculkannya lagi. */
+    private val nomor = HashMap<String, Int>()
+    @Synchronized private fun ganti(tag: String, b: Notification.Builder, diam: Boolean = false) {
+        val lama = nomor[tag] ?: nm.activeNotifications.firstOrNull { it.tag == tag }?.id ?: 2
+        if (diam) return kirim(tag, b.setOnlyAlertOnce(true), lama)
+        kirim(tag, b, 3 - lama); nm.cancel(tag, lama); nomor[tag] = 3 - lama
     }
     private const val INDUK = "soka"
-    fun tutup(tag: String) {
-        nm.cancel(tag, 1)
+    @Synchronized fun tutup(tag: String) {
+        nm.cancel(tag, 1); nm.cancel(tag, 2); nomor.remove(tag)
         if (nm.activeNotifications.none { it.notification.group == INDUK && it.tag != INDUK && it.tag != tag }) nm.cancel(INDUK, 1)
     }
+    /** Bukunya sudah tidak ada di HP ini, jadi kabarnya juga. */
+    @Synchronized fun bersih() { nm.cancelAll(); nomor.clear() }
     private val rame get() = Hp.soka == "rame"
 
     fun siaga(): Notification = Notification.Builder(c, "siaga").setSmallIcon(R.drawable.ikon_kecil).setContentTitle(if (Hp.jedaSampai > System.currentTimeMillis()) "Soka istirahat dulu" else "Soka siaga")
         .setContentText("Screenshot bukti bayarmu, nanti kutawari buat dicatat.").setOngoing(true).setContentIntent(buka(""))
         .apply { if (Hp.jedaSampai > System.currentTimeMillis()) addAction(tombol("Lanjut", "jeda", "sampai" to "0")) else { addAction(tombol("Jeda 1 jam", "jeda", "sampai" to "jam")); addAction(tombol("Sampai besok", "jeda", "sampai" to "besok")) } }.build()
 
-    fun tawar(uri: Uri, waktu: Long) = kirim(uri.toString(), dasar("tawar", if (Hp.soka == "mati") "Catat screenshot ini?" else "Catat yang ini?", if (rame) "Kalau ini bukti bayar, sekali ketuk langsung kucatat." else "Ketuk Catat bila ini bukti bayar.")
-        .setTimeoutAfter(10 * 60_000).addAction(tombol("Catat", "catat", "uri" to uri.toString(), "waktu" to "$waktu")).addAction(tombol("Bukan", "bukan", "uri" to uri.toString())))
-    fun membaca(tag: String) = kirim(tag, dasar("kabar", "Sebentar, kubaca dulu", "Gambarnya sedang dibaca AI.").setProgress(0, 0, true).setTimeoutAfter(5 * 60_000))
+    /** `id` dipakai terus dari tawaran, antrean, sampai hasilnya. */
+    fun tawar(uri: Uri, waktu: Long, id: String = idBaru()) = ganti(id, dasar("tawar", if (Hp.soka == "mati") "Catat screenshot ini?" else "Catat yang ini?", if (rame) "Kalau ini bukti bayar, sekali ketuk langsung kucatat." else "Ketuk Catat bila ini bukti bayar.")
+        .setTimeoutAfter(10 * 60_000).addAction(tombol("Catat", "catat", "tag" to id, "uri" to uri.toString(), "waktu" to "$waktu")).addAction(tombol("Bukan", "bukan", "tag" to id)))
+    /** Bertahan sampai ada hasilnya. Di HP anggota, gambarnya dibaca lewat HP pemilik yang belum tentu menyala. */
+    fun membaca(id: String) = ganti(id, (if (Hp.anggota) Gudang.namaOrang(PEMILIK).let { dasar("hasil", "Sudah masuk, tunggu HP $it", "Gambarnya kusimpan di sini dan dibaca lewat HP $it. Hasilnya nanti kukabari.") }
+        else dasar("hasil", "Sebentar, kubaca dulu", "Gambarnya sedang dibaca AI.").setProgress(0, 0, true)).setAutoCancel(false))
+    /** Gambarnya masih menunggu. `diam` bila alasannya sudah pernah dikabarkan. */
+    fun belum(id: String, isi: String, diam: Boolean, kunci: Boolean = false) = ganti(id, dasar("hasil", "Belum bisa kubaca", isi, if (kunci) "ai" else "utama").setAutoCancel(false).apply { if (kunci) addAction(tombolBuka("Cek kunci AI", "ai")); addAction(tombolBuka("Tulis sendiri", "tulis")) }, diam)
 
-    /** Menggantikan notifikasi "sedang dibaca" untuk gambar yang sama. */
-    val asal = HashMap<String, String>()
-    fun hasil(id: String, judul: String, isi: String, tx: List<String>, tulis: Boolean = false) = kirim(asal[id] ?: id, dasar("kabar", judul, isi, if (tulis) "tulis" else tx.singleOrNull()?.let { "tx:$it" } ?: if (tx.isEmpty()) "" else "catatan").apply {
-        if (tx.isNotEmpty()) { addAction(tombolBuka(if (tx.size == 1) "Ubah" else "Lihat", tx.singleOrNull()?.let { "tx:$it" } ?: "catatan")); addAction(tombol("Urungkan", "urung", "tx" to tx.joinToString(","), "tag" to (asal[id] ?: id))) }
+    fun hasil(id: String, judul: String, isi: String, tx: List<String>, tulis: Boolean = false) = ganti(id, dasar("hasil", judul, isi, if (tulis) "tulis" else tx.singleOrNull()?.let { "tx:$it" } ?: if (tx.isEmpty()) "" else "catatan").apply {
+        if (tx.isNotEmpty()) { addAction(tombolBuka(if (tx.size == 1) "Ubah" else "Lihat", tx.singleOrNull()?.let { "tx:$it" } ?: "catatan")); addAction(tombol("Urungkan", "urung", "tx" to tx.joinToString(","), "tag" to id)) }
         if (tulis) addAction(tombolBuka("Tulis sendiri", "tulis"))
     })
-    fun soal(tag: String, id: String, t: Transaksi) = (asal[tag] ?: tag).let { g -> kirim(g, dasar("tawar", judulSoal(t), "Belum kuhitung sampai dijawab.", "").apply {
-        pilihanSoal(id, t).take(3).forEach { (teks, j) -> addAction(tombol(teks, "jawab", "id" to id, "jawaban" to j, "tag" to g)) }
+    fun soal(tag: String, id: String, t: Transaksi, lain: String = "") = ganti(tag, dasar("tawar", judulSoal(t), "Belum kuhitung sampai dijawab. $lain".trim(), "").apply {
+        pilihanSoal(id, t).take(3).forEach { (teks, j) -> addAction(tombol(teks, "jawab", "id" to id, "jawaban" to j, "tag" to tag)) }
         if (t.tanya == Tanya.NOMINAL) addAction(tombolBuka("Isi nominalnya", "tx:$id"))
-    }) }
+    })
     fun kunciAi(isi: String) = kirim("kunci", dasar("penting", "Kunci AI perlu dicek", isi, "ai"))
     fun penting(judul: String, isi: String) = kirim(judul, dasar("penting", judul, isi))
     fun ingat(tag: String, judul: String, isi: String, tujuan: String) = kirim(tag, dasar("kabar", judul, isi, tujuan))
@@ -137,8 +151,8 @@ class Tindakan : BroadcastReceiver() {
         Antrean.kerja.launch {
             try {
                 when (s("aksi")) {
-                    "catat" -> { val u = s("uri"); Kabar.membaca(u); val id = Antrean.gambar(Uri.parse(u), s("waktu").toLong()); if (id == null) Kabar.hasil(u, "Gambarnya nggak kebuka", "Mungkin sudah dihapus. Kamu bisa menulisnya sendiri.", emptyList(), true) else Kabar.asal[id] = u }
-                    "bukan" -> Kabar.tutup(s("uri"))
+                    "catat" -> Antrean.gambar(Uri.parse(s("uri")), s("waktu").toLong(), s("tag").ifEmpty { idBaru() })
+                    "bukan" -> Kabar.tutup(s("tag"))
                     "urung" -> { Gudang.simpan(s("tx").split(",").map { it to null }); Kabar.tutup(s("tag")) }
                     "jawab" -> { Antrean.jawabSoal(s("id"), s("jawaban")); val t = Gudang.buku.value.rekam[s("id")]; val x = t?.isi as? Transaksi
                         if (t == null || t.hapus != null || x == null) Kabar.tutup(s("tag")) else if (x.tanya != null) Kabar.soal(s("tag"), t.id, x) else Kabar.hasil(s("tag"), "Tercatat!", "${rupiah(x.nominal)}, ${x.nama}, ${Antrean.rincian(x)}", listOf(t.id)) }

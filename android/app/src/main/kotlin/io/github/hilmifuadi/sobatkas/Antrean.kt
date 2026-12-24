@@ -44,13 +44,14 @@ object Antrean {
         return ByteArrayOutputStream().also { b.compress(Bitmap.CompressFormat.JPEG, 82, it) }.toByteArray()
     }
 
-    /** Null bila gambarnya tidak bisa dibuka. */
-    fun gambar(uri: Uri, waktu: Long): String? {
-        val g = runCatching { kecilkan(app, uri) }.getOrNull() ?: return null
-        return gambar(g, waktu)
+    /** Null bila gambarnya tidak bisa dibuka. `id` sama dengan tanda notifikasinya, jadi ketukan kedua tidak mencatat dua kali. */
+    fun gambar(uri: Uri, waktu: Long, id: String = idBaru()): String? {
+        if (Gudang.antre.value.any { it.id == id }) return id
+        Kabar.membaca(id)
+        val g = runCatching { kecilkan(app, uri) }.getOrNull() ?: run { Kabar.hasil(id, "Gambarnya nggak kebuka", "Mungkin sudah dihapus. Kamu bisa menulisnya sendiri.", emptyList(), true); return null }
+        return gambar(g, waktu, id)
     }
-    fun gambar(g: ByteArray, waktu: Long): String {
-        val id = idBaru()
+    fun gambar(g: ByteArray, waktu: Long, id: String): String {
         Gudang.antrekan(Antre(id, GAMBAR, if (latihan.value) "latihan" else "", waktu, "", "antre", 0, 0, ""), g)
         dorong()
         return id
@@ -71,33 +72,36 @@ object Antrean {
 
     suspend fun proses() = kunci.withLock {
         if (!Hp.pemilik) return@withLock
-        for (a in Gudang.antre.value.filter { it.status !in setOf("selesai", "batal") && it.berikut <= System.currentTimeMillis() }) {
-            if (Hp.ai.isEmpty()) { Gudang.ubahAntre(a.id, "kunci"); tunda(a, Gagal.KUNCI); continue }
-            if (!satu(a)) break
+        val siap = Gudang.antre.value.filter { it.status !in setOf("selesai", "batal") && it.berikut <= System.currentTimeMillis() }
+        for ((i, a) in siap.withIndex()) { val g = (if (Hp.ai.isEmpty()) Gagal.KUNCI.also { tandai(a, it) } else satu(a)) ?: continue
+            siap.drop(i + 1).forEach { tandai(it, g) }; break // sisanya terhalang hal yang sama, jadi ikut dikabari
         }
         Gudang.antre.value.filter { it.status in setOf("gangguan", "habis", "offline") }.minOfOrNull { it.berikut }?.let { jadwalkan(maxOf(5_000, it - System.currentTimeMillis())) }
     }
 
-    /** False bila sisa antrean lebih baik menunggu juga. */
-    private fun satu(a: Antre): Boolean {
+    /** Mengembalikan alasannya bila sisa antrean pasti terhalang juga. */
+    private fun satu(a: Antre): Gagal? {
         var akhir = Gagal.GANGGUAN
         for (k in Hp.ai) try {
             Gudang.catatPakai(a.asal.ifEmpty { PEMILIK })
             if (a.jenis == GAMBAR) {
-                val g = Gudang.gambar(a.id) ?: run { Gudang.ubahAntre(a.id, "batal"); return true }
+                val g = Gudang.gambar(a.id) ?: run { Gudang.ubahAntre(a.id, "batal"); Kabar.tutup(a.id); return null }
                 hasilGambar(a, Ai.bacaGambar(k, Gudang.buku.value, g))
             } else {
                 val n = Ai.pahami(k, Gudang.buku.value, a.teks)
                 if (a.asal.isEmpty()) { selesai(a, ""); sampaikan(jalankan(n)) }
                 else { Gudang.ucap(a.asal, n.balasan.ifEmpty { "(${n.aksi})" }, true); selesai(a, "", JSON.encodeToString(Niat.serializer(), n)) }
             }
-            return true
+            return null
         } catch (e: GagalAi) { akhir = e.jenis; if (akhir == Gagal.OFFLINE) break } catch (_: Exception) { akhir = Gagal.GANGGUAN } // jawaban AI yang tidak sesuai skema
-        val status = akhir.name.lowercase()
-        val jeda = when (akhir) { Gagal.GANGGUAN -> if (a.coba == 0) 60_000L else minOf(900_000L * a.coba, 6 * 3_600_000L); Gagal.HABIS -> 3_600_000L; Gagal.OFFLINE -> 30_000L; Gagal.KUNCI -> Long.MAX_VALUE / 2 }
-        Gudang.ubahAntre(a.id, status, a.coba + 1, if (akhir == Gagal.KUNCI) Long.MAX_VALUE else System.currentTimeMillis() + jeda)
-        if (a.status != status) tunda(a, akhir)
-        return akhir == Gagal.GANGGUAN
+        tandai(a, akhir)
+        return akhir.takeIf { it != Gagal.GANGGUAN }
+    }
+    private fun tandai(a: Antre, g: Gagal) {
+        val status = g.name.lowercase()
+        val jeda = when (g) { Gagal.GANGGUAN -> if (a.coba == 0) 60_000L else minOf(900_000L * a.coba, 6 * 3_600_000L); Gagal.HABIS -> 3_600_000L; Gagal.OFFLINE -> 30_000L; Gagal.KUNCI -> Long.MAX_VALUE / 2 }
+        Gudang.ubahAntre(a.id, status, a.coba + 1, if (g == Gagal.KUNCI) Long.MAX_VALUE else System.currentTimeMillis() + jeda)
+        if (a.status != status) tunda(a, g)
     }
 
     private fun kalimatTunda(g: Gagal, pemilik: Boolean) = when (g) {
@@ -107,9 +111,10 @@ object Antrean {
         Gagal.KUNCI -> if (!pemilik) "AI sedang berhenti, pemilik sudah dikabari." else if (Hp.ai.isEmpty()) "Aku belum punya kunci AI, jadi gambarnya kusimpan dulu." else "Kunci AI-nya ditolak penyedia. Yuk dicek."
     }
     private fun tunda(a: Antre, g: Gagal) {
-        if (g == Gagal.KUNCI) Kabar.kunciAi(kalimatTunda(g, true))
+        val sendiri = a.asal.isEmpty() && a.jenis == GAMBAR
+        if (g == Gagal.KUNCI && !sendiri) Kabar.kunciAi(kalimatTunda(g, true))
         if (a.asal.isNotEmpty()) Jembatan.jawabAi(a.asal, Pesan.JawabAi(a.id, kabar = kalimatTunda(g, false), selesai = false))
-        else if (a.jenis == GAMBAR) Kabar.hasil(a.id, "Belum bisa kubaca", kalimatTunda(g, true), emptyList(), tulis = true)
+        else if (sendiri) Kabar.belum(a.id, kalimatTunda(g, true), a.coba > 0, g == Gagal.KUNCI)
         else balasan.value = Balasan(kalimatTunda(g, true))
     }
     private fun selesai(a: Antre, kabar: String, niat: String = "", tx: List<String> = emptyList()) {
@@ -146,13 +151,13 @@ object Antrean {
 
     private fun tampilkan(id: String, kabar: String, tx: List<String>) {
         val soal = Gudang.buku.value.tanya.firstOrNull { it.id in tx }
-        if (soal != null) Kabar.soal(id, soal.id, soal.isi) else Kabar.hasil(id, if (tx.isEmpty()) "Nggak ada yang baru" else "Tercatat!", kabar, tx)
+        if (soal != null) Kabar.soal(id, soal.id, soal.isi, if (tx.size > 1) "Dari gambar ini: $kabar." else "") else Kabar.hasil(id, if (tx.isEmpty()) "Nggak ada yang baru" else "Tercatat!", kabar, tx)
     }
 
     /** Di HP anggota: balasan dari HP pemilik. */
     fun jawabanPemilik(p: Pesan.JawabAi) {
         val a = Gudang.antre.value.firstOrNull { it.id == p.id } ?: return
-        if (!p.selesai) { Gudang.ubahAntre(a.id, "menunggu"); if (a.jenis == GAMBAR) Kabar.hasil(a.id, "Belum bisa kubaca", p.kabar, emptyList(), tulis = true) else balasan.value = Balasan(p.kabar); return }
+        if (!p.selesai) { Gudang.ubahAntre(a.id, "menunggu"); if (a.jenis == GAMBAR) Kabar.belum(a.id, p.kabar, a.status == "menunggu") else balasan.value = Balasan(p.kabar); return }
         Gudang.ubahAntre(a.id, "selesai")
         if (a.jenis == GAMBAR) tampilkan(a.id, p.kabar, p.tx) else sampaikan(jalankan(JSON.decodeFromString(Niat.serializer(), p.niat)))
     }
@@ -233,6 +238,15 @@ object Antrean {
         // Satu jawaban bisa membuka pertanyaan berikutnya: jenisnya jelas, tetapi akunnya belum.
         Gudang.simpan(id to baru?.let { if (it.nominal <= 0) it.copy(tanya = Tanya.NOMINAL) else if (it.akun.isEmpty()) it.copy(tanya = Tanya.AKUN) else it })
     }
+}
+
+/** Nasib yang masih menunggu dibaca di HP ini, untuk layar utama. `pemilik` kosong bila HP ini pemiliknya. Null bila tidak ada. */
+fun kalimatAntre(l: List<Antre>, pemilik: String, sambung: Sambungan): String? {
+    val t = l.filter { it.asal.isEmpty() && it.status !in setOf("selesai", "batal") }.ifEmpty { return null }
+    val apa = t.map { it.jenis }.distinct().singleOrNull() ?: "gambar atau kalimat"; val s = t.map { it.status }.toSet()
+    val nasib = if (pemilik.isNotEmpty()) when { sambung == Sambungan.PEMILIK_MATI -> "menunggu HP $pemilik tersambung"; sambung != Sambungan.TERSAMBUNG -> "menunggu sambungan ke HP $pemilik"; "antre" in s -> "sedang dibaca lewat HP $pemilik"; else -> "menunggu AI di HP $pemilik" }
+        else when { "kunci" in s -> "menunggu kunci AI"; "habis" in s -> "menunggu jatah AI terisi lagi"; "offline" in s -> "menunggu internet"; "gangguan" in s -> "menunggu AI pulih"; else -> "sedang kubaca" }
+    return "${t.size} $apa $nasib. Belum dihitung ke saldo."
 }
 
 /** Menyesuaikan bagian ke nominal baru tanpa mengubah perbandingannya. */

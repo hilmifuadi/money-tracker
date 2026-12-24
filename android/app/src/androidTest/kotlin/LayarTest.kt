@@ -46,8 +46,9 @@ class LayarTest {
     @After fun tutup() { hp.pressHome() }
 
     private fun buka(tujuan: String = "utama") {
-        // Emulator yang baru menyala kadang belum melihat jendela app, jadi dicoba lagi.
-        repeat(3) { c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) return }
+        // Emulator yang baru menyala kadang menampilkan "Pixel Launcher tidak merespons" di atas app, jadi dialog milik app lain ditutup dulu.
+        repeat(3) { if (!hp.hasObject(By.textContains("SobatKas isn't responding"))) hp.findObject(By.res("android", "aerr_wait"))?.click()
+            c.startActivity(Intent(c, Utama::class.java).putExtra("tujuan", tujuan).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)); if (hp.wait(Until.hasObject(By.pkg(c.packageName)), 15_000)) return }
         fail("app tidak terbuka")
     }
     private fun potret(nama: String) { Thread.sleep(900); hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-$nama.png") }
@@ -106,10 +107,36 @@ class LayarTest {
         hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
         if (Build.VERSION.SDK_INT >= 36) { Thread.sleep(2_500); hp.executeShellCommand("screencap -p /data/local/tmp/uji/36-e2-masih.png") }
         // Tombolnya dijalankan dari notifikasinya, karena pop-up bergerak dan mengetuknya jadi balapan.
-        val n = c.getSystemService(android.app.NotificationManager::class.java).activeNotifications.first { it.tag == u.toString() }.notification
-        n.actions.first { it.title == "Catat" }.actionIntent.send()
-        tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
+        val tag = kabar().last { it.notification.extras.getString("android.title") == "Catat yang ini?" }.tag; tekan(tag, "Catat")
+        tunggu("masuk antrean") { Gudang.antre.value.any { it.id == tag && it.status == "kunci" } }; melayang("Belum bisa kubaca"); potret("e3-tanpa-kunci")
+        assertEquals("satu gambar, satu notifikasi", 1, kabar().count { it.tag == tag }); c.contentResolver.delete(u, null, null)
+        buka(); ada(By.textContains("1 gambar menunggu kunci AI"), "gambar yang menunggu di layar utama"); potret("e3-utama")
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
+    }
+
+    private fun kabar() = c.getSystemService(android.app.NotificationManager::class.java).activeNotifications.toList()
+    private fun tekan(tag: String, tombol: String) = kabar().first { k -> k.tag == tag && k.notification.actions.orEmpty().any { it.title == tombol } }.notification.actions.first { it.title == tombol }.actionIntent.send()
+    /** Mengetuk tombol di pop-up seperti orang. Pop-up-nya bergerak, jadi bila ketukannya meleset, tombolnya dijalankan dari notifikasinya. */
+    private fun sentuh(tag: String, tombol: String, jadi: () -> Boolean) {
+        runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() }
+        repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
+        android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
+    }
+    /** Terlihat di layar tanpa membuka laci notifikasi. */
+    private fun melayang(teks: String) { if (hp.wait(Until.hasObject(By.textContains(teks)), 10_000) != true) { potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" }) } }
+
+    /** Tawaran, "kubaca dulu", dua pertanyaan, lalu hasilnya: semuanya harus melayang sendiri. */
+    @Test fun c_rantaiPopup() {
+        Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
+        contoh(); buka(); hp.pressHome(); Thread.sleep(1_500)
+        val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
+        Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
+        Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
+        // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
+        Thread.sleep(8_000); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
+        sentuh("rantai", "Keluar") { kini().tanya == Tanya.AKUN }; melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
+        sentuh("rantai", "Tunai") { kini().tanya == null }; melayang("Tercatat!"); potret("e7-tercatat")
+        assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
     }
 
     @Test fun d_cadangan() {
@@ -150,7 +177,19 @@ class LayarTest {
         Hp.namaku = "Sari"; Hp.token = ""; Hp.kunciHp = KunciHp.baru(); Hp.gabung = u; Hp.langkah = "tunggu"; buka(); Jembatan.sambungUlang(); tunggu("minta gabung") { minta != null }; ada(By.text(minta!!.second), "kode yang sama"); potret("g1-tunggu")
         val (a, _) = pel.terimaGabung(minta!!.first, "org:sari", 5)!!; rekam["org:sari"] = Rekam("org:sari", a, 5, PEMILIK); izin()
         ada(By.text("Kamu sudah masuk!"), "masuk"); tunggu("salinan") { "t1" in Gudang.buku.value.rekam }; assertEquals(85_000L, Gudang.buku.value.saldo["akun:tunai"]); Hp.langkah = "selesai"; Hp.tur = -1; potret("g2-anggota")
+        // Gambar anggota dibaca lewat HP pemilik: selama belum dijawab, nasibnya tetap terlihat.
+        val foto = java.io.File(c.cacheDir, "uji.jpg").apply { writeBytes(Ai.contoh) }; Antrean.gambar(Uri.fromFile(foto), Hp.kini(), "ujigambar"); melayang("Sudah masuk, tunggu HP Budi"); ada(By.textContains("1 gambar sedang dibaca lewat HP Budi"), "gambar yang menunggu"); potret("g2-gambar")
+        Antrean.jawabanPemilik(Pesan.JawabAi("ujigambar", kabar = "Rp15.000, Bakso, Makan, Tunai", tx = listOf("t1"))); melayang("Tercatat!"); assertTrue(hp.wait(Until.gone(By.textContains("1 gambar")), 5_000)); foto.delete()
         Antrean.bilang("es teh 5 ribu"); tunggu("sampai ke pemilik") { rekam.values.any { (it.isi as? Transaksi)?.nama?.contains("es teh", true) == true } }; tunggu("antrean kosong") { Gudang.idTunda.isEmpty() }
         rekam["org:sari"] = rekam.getValue("org:sari").copy(hapus = 9); pel.keluarkan("org:sari"); tunggu("salinan dihapus") { Gudang.buku.value.rekam.isEmpty() && Hp.saya.isEmpty() }; potret("g3-keluar")
+    }
+
+    /** Penghubung yang menerima sambungan tetapi diam saja, seperti jaringan yang memblokirnya tanpa kabar. */
+    @Test fun g_jaringanMacet() {
+        val diam = java.net.ServerSocket(0); val masuk = java.util.concurrent.CopyOnWriteArrayList<java.net.Socket>(); kotlin.concurrent.thread { runCatching { while (true) masuk += diam.accept() } }
+        Hp.namaku = "Sari"; Hp.kunciHp = KunciHp.baru(); Hp.gabung = Undangan("http://127.0.0.1:${diam.localPort}", acak(16).hex(), KunciHp.baru().umum.b64(), "tiketmacet", "Buku Budi", System.currentTimeMillis() + 3_600_000); Hp.langkah = "tunggu"; buka(); Jembatan.sambungUlang()
+        ada(By.textContains("Sedang menyambung"), "sedang menyambung"); assertTrue("alasannya tidak muncul", hp.wait(Until.hasObject(By.textContains("Penghubung belum bisa dijangkau")), 40_000)); potret("h1-macet")
+        val n = masuk.size; tunggu("dicoba lagi sendiri") { masuk.size > n }; assertTrue("alasannya hilang saat dicoba lagi", hp.hasObject(By.textContains("Penghubung belum bisa dijangkau")))
+        ketuk("Batal"); tunggu("berhenti mencoba") { Jembatan.keadaan.value == Sambungan.MATI && !Jembatan.terhalang.value }; diam.close(); masuk.forEach { it.close() }
     }
 }

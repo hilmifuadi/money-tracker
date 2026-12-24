@@ -16,6 +16,12 @@ import java.util.concurrent.TimeUnit
 data class Calon(val sid: String, val nama: String, val kode: String)
 enum class Sambungan { MATI, MENYAMBUNG, TERSAMBUNG, PEMILIK_MATI }
 
+/** Sebabnya tidak bisa diketahui app, jadi yang disebut hanya yang terlihat dan yang bisa dicoba. */
+const val SARAN_JARINGAN = "Penghubung belum bisa dijangkau dari jaringan ini. Coba Wi-Fi atau data seluler lain. Kalau tetap sama, cari \"DNS pribadi\" di setelan HP ini dan isi one.one.one.one. Aku terus mencoba sendiri."
+private const val BATAS_SAMBUNG = 20_000L
+/** Jeda sebelum percobaan berikutnya: makin lama makin jarang, kecuali saat orangnya sedang menunggu di layar gabung. */
+fun jedaUlang(coba: Int, ditunggu: Boolean): Long = minOf(4_000L shl minOf(coba, 6), if (ditunggu) 15_000L else 240_000L)
+
 /** Sambungan ke penghubung, untuk HP pemilik maupun anggota. Semua pekerjaannya di satu benang. */
 object Jembatan {
     val keadaan = MutableStateFlow(Sambungan.MATI)
@@ -23,6 +29,8 @@ object Jembatan {
     /** HP lain membawa Kode pemulihan dan ingin menjadi pemilik; HP ini harus menjawab. */
     val mintaAmbil = MutableStateFlow(false)
     val pesan = MutableStateFlow("")
+    /** Percobaan terakhir gagal sebelum penghubung menjawab apa pun. */
+    val terhalang = MutableStateFlow(false)
 
     private val h = Handler(HandlerThread("jembatan").apply { start() }.looper)
     private val http = OkHttpClient.Builder().readTimeout(0, TimeUnit.SECONDS).build()
@@ -31,7 +39,10 @@ object Jembatan {
     private var peserta: Peserta? = null
     private var pong = true
     private var coba = 0
+    private var dijawab = false
     private val ulang = Runnable { sambung() }
+    /** Pencarian alamat dan jabat tangan bisa menggantung tanpa kabar, dan OkHttp tidak bisa memutus pencarian alamatnya. */
+    private val macet = Runnable { if (ws != null && !dijawab) tertutup(0) }
 
     private val perlu get() = Hp.terkunci.isEmpty() && when {
         Hp.gabung != null -> true
@@ -45,13 +56,13 @@ object Jembatan {
     private fun sambung() {
         if (ws != null || !perlu) return
         h.removeCallbacks(ulang)
-        keadaan.value = Sambungan.MENYAMBUNG
+        keadaan.value = Sambungan.MENYAMBUNG; dijawab = false; h.postDelayed(macet, BATAS_SAMBUNG)
         val g = Hp.gabung; val pemilik = g == null && Hp.pemilik
         val alamat = g?.alamat ?: Hp.alamat; val ruang = g?.ruang ?: Hp.ruang
         val karcis = when { g != null -> karcisUndangan(g.tiket); else -> Hp.token }
         val r = Request.Builder().url("$alamat/$ruang/${if (pemilik) "pemilik" else "anggota"}").header("Authorization", "Bearer $karcis").header("X-Masa", "${Hp.masa}").build()
         ws = http.newWebSocket(r, object : WebSocketListener() {
-            override fun onMessage(webSocket: WebSocket, text: String) = pada(webSocket) { if (text == "pong") pong = true else if (pemilik) sebagaiPemilik(text) else sebagaiAnggota(webSocket, text, g) }
+            override fun onMessage(webSocket: WebSocket, text: String) = pada(webSocket) { dijawab = true; terhalang.value = false; if (text == "pong") pong = true else if (pemilik) sebagaiPemilik(text) else sebagaiAnggota(webSocket, text, g) }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); pada(webSocket) { tertutup(code) } }
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { val k = response?.code ?: 0; pada(webSocket) { tertutup(k) } }
         })
@@ -59,10 +70,11 @@ object Jembatan {
 
     private fun pada(w: WebSocket, f: () -> Unit) { h.post { if (ws === w) runCatching(f).onFailure { putus(Sambungan.MENYAMBUNG); jadwal() } } }
 
-    private fun putus(s: Sambungan) { ws?.cancel(); ws = null; pelayan?.putusSemua(); pelayan = null; peserta = null; pong = true; calon.value = emptyList(); keadaan.value = s }
+    private fun putus(s: Sambungan) { h.removeCallbacks(macet); ws?.cancel(); ws = null; pelayan?.putusSemua(); pelayan = null; peserta = null; pong = true; calon.value = emptyList(); terhalang.value = false; keadaan.value = s }
 
+    /** Kode 0 berarti tidak ada jawaban sama sekali. */
     private fun tertutup(kode: Int) {
-        putus(Sambungan.MENYAMBUNG)
+        putus(Sambungan.MENYAMBUNG); terhalang.value = kode == 0 && !dijawab
         when (kode) {
             4009, 409 -> { Hp.terkunci = "ambil"; keadaan.value = Sambungan.MATI; return } // Buku ini sudah punya pemilik baru
             4010 -> { pesan.value = "Pemilik lama menolak ambil alih."; Hp.terkunci = "ditolak"; keadaan.value = Sambungan.MATI; return }
@@ -72,7 +84,7 @@ object Jembatan {
         }
         jadwal()
     }
-    private fun jadwal() { h.removeCallbacks(ulang); h.postDelayed(ulang, minOf(4_000L shl minOf(coba++, 6), 240_000L)) }
+    private fun jadwal() { h.removeCallbacks(ulang); h.postDelayed(ulang, jedaUlang(coba++, terhalang.value && Hp.gabung != null)) }
 
     /** Dipanggil alarm berkala: memastikan sambungan diam tidak mati tanpa kabar. */
     fun denyut() = h.post {
@@ -153,7 +165,7 @@ object Jembatan {
             sambungUlang()
         }
         override fun ditolak() { pesan.value = "Pemilik belum menerima permintaanmu."; Hp.gabung = null; Hp.token = ""; putus(Sambungan.MATI) }
-        override fun dikeluarkan() { Gudang.kosongkan(); Hp.saya = ""; Hp.token = ""; Hp.ruang = ""; Hp.rev = 0; Hp.terkunci = "keluar"; Hp.langkah = "sambut"; putus(Sambungan.MATI) }
+        override fun dikeluarkan() { Gudang.kosongkan(); Kabar.bersih(); Hp.saya = ""; Hp.token = ""; Hp.ruang = ""; Hp.rev = 0; Hp.terkunci = "keluar"; Hp.langkah = "sambut"; putus(Sambungan.MATI) }
     }
 
     /** Ada catatan baru di HP ini: siarkan ke anggota, atau kirim ke pemilik. */

@@ -131,9 +131,10 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
 
 // ---------- Anggota
 @Composable private fun SetelAnggota(a: Utama, b: Buku, v: Int) {
-    val s by Jembatan.keadaan.collectAsState(); val pesan by Jembatan.pesan.collectAsState()
+    val s by Jembatan.keadaan.collectAsState(); val pesan by Jembatan.pesan.collectAsState(); val halang by Jembatan.terhalang.collectAsState()
     val keadaan = when (s) { Sambungan.TERSAMBUNG -> "Tersambung"; Sambungan.MENYAMBUNG -> "Sedang menyambung"; Sambungan.PEMILIK_MATI -> "HP pemilik sedang tidak tersambung"; else -> "Tidak dipakai" }
     if (pesan.isNotEmpty()) Kartu(warna = w.muda) { T(pesan) }
+    if (halang) Kartu(warna = w.muda) { T(SARAN_JARINGAN) }
     if (Hp.anggota) { Kartu { Baris("Pemilik", b.info?.pemilik ?: ""); Baris("Sambungan", keadaan); Baris("Salinan terakhir", if (Hp.salinan > 0) "${Hp.salinan.tanggal().sebut()}, ${jam(Hp.salinan)}" else "Belum ada"); Baris("Menunggu terkirim", "${remember(b, v) { Gudang.idTunda.size }}") }
         Judul("HP pemilik hilang?"); AmbilAlih(a, b); Tombol("Kirim salinan ke HP baru pemilik", utama = false) { a.pastikan("Membuat salinan Buku") { Nav.ke("cadangan") } }
         var yakin by remember { mutableStateOf(false) }; Judul("Keluar dari Buku"); T("Salinan di HP ini dihapus. Catatanmu tetap ada di Buku."); Tombol(if (yakin) "Yakin, keluar" else "Keluar", utama = yakin) { if (yakin) mulaiUlang() else yakin = true }; return }
@@ -153,7 +154,7 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
 /** HP ini memakai kunci pemilik dari peti. Masanya memakai jam, supaya selalu lebih tinggi dari HP lama walau cadangannya sudah usang. */
 fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = maxOf(p.masa + 1, (System.currentTimeMillis() / 1000).toInt()))); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
 fun segarkanPeti(b: Buku) { val i = b.info ?: return; Gudang.simpan("info" to i.copy(peti = kunciDenganKode(Hp.kodePemulihan, JSON.encodeToString(Peti.serializer(), Hp.peti()).toByteArray()).b64())) }
-fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa(); Siaga.nyalakan(Antrean.konteks) }
+fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); Kabar.bersih(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa(); Siaga.nyalakan(Antrean.konteks) }
 
 // ---------- Cadangan, ekspor, impor
 @Composable private fun SetelCadangan(a: Utama, b: Buku, v: Int) {
@@ -197,7 +198,7 @@ fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan();
             Baris("Semua foto", if (Siaga.izinFoto(a)) "Diizinkan" else "Izinkan", if (Siaga.izinFoto(a)) "" else "Pilih \"Izinkan semua\", bukan foto tertentu") { if (Siaga.izinFoto(a)) lain.launch(setelanApp(a)) else izin.launch(IZIN_FOTO) }; Garis()
             Baris("Baterai", if (Siaga.bebasBaterai(a)) "Bebas" else "Izinkan", if (Siaga.bebasBaterai(a)) "" else "Supaya aku nggak ditutup HP") { @android.annotation.SuppressLint("BatteryLife") val i = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${a.packageName}")); if (!Siaga.bebasBaterai(a)) runCatching { lain.launch(i) } }; Garis()
             Baris("Terakhir hidup", if (Hp.detak > 0) "${Hp.detak.tanggal().sebut()}, ${jam(Hp.detak)}" else "Belum pernah") }
-        Tombol("Uji pop-up", aktif = siap) { Kabar.ingat("uji", "Pop-up-nya jalan!", "Kalau kamu melihat ini, notifikasiku tidak diblokir.", "status") }
+        Tombol("Uji pop-up", aktif = siap) { Kabar.hasil("uji", "Pop-up-nya jalan!", "Kalau ini muncul sendiri di layar, pop-up-ku tidak diblokir.", emptyList()) }
         Tidur.panduan()?.let { l -> Judul("Khusus HP ${Build.MANUFACTURER.replaceFirstChar(Char::uppercase)}"); T("Merek ini suka menutup app di latar. Supaya aku nggak ketiduran:"); l.forEachIndexed { i, s -> Row(Modifier.padding(vertical = 5.dp)) { T("${i + 1}", Modifier.width(28.dp), 18.sp, 800); T(s, Modifier.weight(1f)) } }; Kecil("Nama menunya bisa sedikit beda di HP-mu."); Tombol("Buka setelan app", utama = false) { a.buka(setelanApp(a)) } }
         if (Hp.tidurInfo.isNotEmpty()) { Judul("Rincian ketiduran terakhir"); T(Hp.tidurInfo); Tombol("Bagikan rincian", utama = false) { a.bagikan(Hp.tidurInfo) } }
     }
