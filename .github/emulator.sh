@@ -2,11 +2,12 @@
 # Dipanggil dari periksa.yml saat emulator sudah menyala.
 cd "$(dirname "$0")/.." || exit 1
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
-(cd android && timeout 900 gradle :app:connectedDebugAndroidTest --console=plain); R=$?
+(cd android && KUNCI_FILE=/tmp/uji.jks KUNCI_SANDI=sekalipakai timeout 900 gradle :app:connectedDebugAndroidTest --console=plain); R=$?
 adb pull /data/local/tmp/uji gambar || true
 adb logcat -d > logcat.txt
 if [ $R -ne 0 ]; then
   echo "=== TES GAGAL"; grep -hA8 "<failure" -r android/app/build/outputs/androidTest-results --include=*.xml | cut -c1-300
   grep -E "TestRunner: (started|finished|failed)|FATAL EXCEPTION|AndroidRuntime" logcat.txt | cut -c1-250 | tail -60
 fi
-exit $R
+[ $R -ne 0 ] && exit $R
+bash .github/cek-rilis.sh android/app/build/outputs/apk/release/app-release.apk

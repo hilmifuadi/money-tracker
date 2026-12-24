@@ -1,0 +1,54 @@
+# Tag v* membuat APK bertanda tangan, memeriksanya, lalu menerbitkannya sebagai versi uji.
+name: Rilis
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  rilis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.6.0", cache-disabled: true }
+      - name: Tag harus sama dengan versi app
+        run: grep -q "versionName = \"${GITHUB_REF_NAME#v}\"" android/app/build.gradle.kts
+      - name: Buku bersama lewat penghubung resmi
+        working-directory: android
+        env: { PENGHUBUNG: "https://sobatkas.hilmifuadi.workers.dev" }
+        run: gradle :app:testDebugUnitTest --console=plain
+      - name: Rakit APK
+        working-directory: android
+        env: { KUNCI: "${{ secrets.KUNCI }}", KUNCI_SANDI: "${{ secrets.KUNCI_SANDI }}", KUNCI_FILE: "${{ runner.temp }}/sobatkas.jks" }
+        run: |
+          echo "$KUNCI" | base64 -d > "$KUNCI_FILE"
+          gradle :app:assembleRelease --console=plain
+          rm "$KUNCI_FILE"
+          cp app/build/outputs/apk/release/app-release.apk "../SobatKas-${GITHUB_REF_NAME#v}.apk"
+      - name: Periksa tanda tangan dan izin
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); APK=SobatKas-${GITHUB_REF_NAME#v}.apk
+          SIDIK=$($BT/apksigner verify --print-certs $APK | grep -oiP 'SHA-256 digest: \K[0-9a-f]{64}' | head -1 | tr a-f A-F | sed 's/../&:/g;s/:$//')
+          grep -q "$SIDIK" SECURITY.md
+          $BT/aapt2 dump permissions $APK
+          ! $BT/aapt2 dump permissions $APK | grep -E "SMS|NOTIFICATION_LISTENER|CONTACTS|LOCATION|RECORD_AUDIO|QUERY_ALL"
+      - name: Izinkan KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Jalankan APK rilis di emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash .github/cek-rilis.sh SobatKas-${GITHUB_REF_NAME#v}.apk
+      - name: Terbitkan
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          sha256sum SobatKas-*.apk | tee SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" SobatKas-*.apk SHA256SUMS.txt --prerelease --title "SobatKas ${GITHUB_REF_NAME#v} (versi uji)" --notes-file "docs/rilis/${GITHUB_REF_NAME#v}.md"

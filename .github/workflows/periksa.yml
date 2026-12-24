@@ -47,6 +47,12 @@ jobs:
         run: |
           npx --yes wrangler@4 dev --port 8799 > wrangler.log 2>&1 &
           for i in $(seq 60); do curl -sf http://127.0.0.1:8799/ && break; sleep 1; done
+      - name: Rakit app, tes, dan APK rilis dengan kunci sekali pakai
+        working-directory: android
+        env: { KUNCI_FILE: "/tmp/uji.jks", KUNCI_SANDI: "sekalipakai" }
+        run: |
+          keytool -genkeypair -storetype PKCS12 -keystore "$KUNCI_FILE" -alias sobatkas -keyalg RSA -keysize 2048 -validity 2 -dname CN=uji -storepass "$KUNCI_SANDI"
+          for i in 1 2 3; do gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --console=plain && exit 0; sleep 20; done; exit 1
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
