@@ -101,7 +101,7 @@ class LayarTest {
         contoh(); buka(); ins.runOnMainSync { Siaga.nyalakan(c) }; tunggu("siaga hidup") { Siaga.hidup }; tunggu("foto terakhir diingat") { Hp.fotoTerakhir > 0 }; hp.pressHome()
         val u = c.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "Screenshot_uji.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots"); put(MediaStore.Images.Media.IS_PENDING, 1) })!!
         c.contentResolver.openOutputStream(u)!!.use { it.write(Ai.contoh) }; c.contentResolver.update(u, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-        if (hp.wait(Until.findObject(By.text("Catat yang ini?")), 15_000) == null) {
+        if (runCatching { melayang("Catat yang ini?") }.isFailure) {
             potret("e1-gagal"); val n = hp.executeShellCommand("dumpsys notification --noredact").lines().filter { "sobatkas" in it || "HeadsUp" in it }.take(12).joinToString("\n")
             fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
         }
