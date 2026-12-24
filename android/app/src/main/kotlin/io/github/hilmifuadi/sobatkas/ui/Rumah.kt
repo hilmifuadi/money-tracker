@@ -64,6 +64,7 @@ fun Modifier.sorot(nama: String) = onGloballyPositioned { if (Hp.tur >= 0) SOROT
 @Composable fun Rumah(a: Utama) {
     val b by Gudang.buku.collectAsState()
     val v by Hp.versi.collectAsState()
+    if (v >= 0 && Hp.terkunci in setOf("ambil", "ditolak")) return Terkunci()
     Box(Modifier.fillMaxSize().background(w.alas)) {
         val hal = Nav.halaman.lastOrNull()
         if (hal != null) HalamanSetelan(a, b, hal, v) else Column(Modifier.fillMaxSize()) {
@@ -83,6 +84,15 @@ fun Modifier.sorot(nama: String) = onGloballyPositioned { if (Hp.tur >= 0) SOROT
             }
         }
     }
+}
+
+/** Buku ini sudah punya pemilik lain, atau pemilik lamanya menolak HP ini. */
+@Composable private fun Terkunci() = Column(Modifier.fillMaxSize().background(w.alas).systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp, 32.dp)) {
+    val ditolak = Hp.terkunci == "ditolak"; var yakin by remember { mutableStateOf(false) }
+    Soka("kaget", 116.dp); T(if (ditolak) "Pemilik lama menolak" else "Buku ini pindah ke HP lain", Modifier.padding(vertical = 12.dp), 28.sp, 800)
+    T(if (ditolak) "HP yang lama masih menjadi pemilik. Setujui di HP itu, lalu coba lagi. Kalau HP itu bukan milikmu, minta undangan baru." else "Ada HP lain yang memakai Kode pemulihan dan sekarang menjadi pemilik. HP ini berhenti mencatat supaya catatannya tidak bercabang. Kalau itu bukan kamu, segera hubungi anggota Bukumu.", ukuran = 17.sp)
+    Spacer(Modifier.height(12.dp)); if (ditolak) Tombol("Coba lagi") { Hp.terkunci = ""; Jembatan.sambungUlang() }
+    Tombol(if (yakin) "Yakin, hapus catatan di HP ini" else "Mulai ulang HP ini", utama = yakin) { if (yakin) mulaiUlang() else yakin = true }
 }
 
 fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambungan.PEMILIK_MATI -> "tidur"; b.tanya.isNotEmpty() -> "mikir"; b.sisaBagi(LocalDate.now()) != null -> "senang"; else -> "biasa" }

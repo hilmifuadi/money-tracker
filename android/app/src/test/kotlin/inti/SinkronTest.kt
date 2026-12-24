@@ -88,7 +88,7 @@ class SinkronTest {
         // Ambil alih: HP lama yang masih tersambung harus menyetujui, lalu tidak bisa masuk lagi.
         var baru = ""; ws("$alamat/$ruang/pemilik", "tokenpemilik", 2, { _, s -> baru = s }, { tolak += it }); tunggu("HP lama ditanya") { ambil && baru == "tunggu" }
         wp.send("ambil|ya"); tunggu("HP baru diminta menyambung lagi") { 4011 in tolak }
-        ws("$alamat/$ruang/pemilik", "tokenpemilik", 2, { _, s -> baru = s }); tunggu("HP baru jadi pemilik") { baru == "siap" }; tunggu("HP lama diputus") { 4009 in kode }
+        ws("$alamat/$ruang/pemilik", "tokenpemilik", 2, { _, s -> if (s == "siap") baru = s }); tunggu("HP baru jadi pemilik") { baru == "siap" }; tunggu("HP lama diputus") { 4009 in kode }
         ws("$alamat/$ruang/pemilik", "tokenpemilik", 1, { _, _ -> }, { tolak += it }); tunggu("HP lama terkunci") { 409 in tolak }
     }
 }

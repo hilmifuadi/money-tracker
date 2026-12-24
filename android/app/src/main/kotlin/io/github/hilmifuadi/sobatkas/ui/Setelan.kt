@@ -150,8 +150,8 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
     Tombol("Ambil alih Buku", aktif = rapikanKode(kode).length == 20) { c.launch(Dispatchers.IO) { val p = b.info?.peti?.takeIf { it.isNotEmpty() }?.let { bukaDenganKode(kode, it.dariB64()) }; if (p == null) kabar = "Kodenya salah." else a.runOnUiThread { a.pastikan("Mengambil alih Buku") { jadiPemilik(JSON.decodeFromString(Peti.serializer(), String(p)), kode); Nav.kabar("HP ini sekarang pemilik Buku. Pasang kunci AI-mu, ya.") } } } }
 }
 
-/** HP ini memakai kunci pemilik dari peti, dengan masa lebih tinggi supaya HP lama terkunci. */
-fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = p.masa + 1)); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
+/** HP ini memakai kunci pemilik dari peti. Masanya memakai jam, supaya selalu lebih tinggi dari HP lama walau cadangannya sudah usang. */
+fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = maxOf(p.masa + 1, (System.currentTimeMillis() / 1000).toInt()))); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
 fun segarkanPeti(b: Buku) { val i = b.info ?: return; Gudang.simpan("info" to i.copy(peti = kunciDenganKode(Hp.kodePemulihan, JSON.encodeToString(Peti.serializer(), Hp.peti()).toByteArray()).b64())) }
 fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa() }
 

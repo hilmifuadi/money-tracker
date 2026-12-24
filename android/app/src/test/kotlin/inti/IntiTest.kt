@@ -135,4 +135,14 @@ class IntiTest {
         val sa = Saluran.buat(a, p.umum, g, false); val sp = Saluran.buat(p, a.umum, g, true)
         val m = sa.tutup("rahasia"); assertEquals("rahasia", sp.buka(m)); assertTrue(runCatching { sp.buka(m) }.isFailure)
     }
+
+    @Test fun tanya() {
+        val b = buku("1" to keluar(50_000), "2" to keluar(30_000, tgl = "2026-12-21"), "3" to keluar(20_000, tgl = "2026-11-20"), "4" to keluar(70_000, "Belanja"), rencana = Rencana(jatah = mapOf(idKategori("Makan") to 100_000L)))
+        val hari = LocalDate.parse("2026-12-24"); fun j(s: String) = bacaPertanyaan(b, s, hari)?.let { jawab(b, it, hari) }
+        assertEquals("21 Des sampai 24 Des, belanja Makan Rp80.000.", j("berapa makan minggu ini?"))
+        assertEquals("Hari ini, belanja Rp120.000.", j("total belanja hari ini"))
+        assertEquals("Jatah Makan sisa Rp20.000 dari Rp100.000.", j("sisa jatah makan berapa"))
+        assertEquals("Saldo BCA Rp1.000.000.", j("saldo bca berapa?"))
+        assertNull(j("kopi 20 ribu")); assertNull(j("apa kabar?"))
+    }
 }

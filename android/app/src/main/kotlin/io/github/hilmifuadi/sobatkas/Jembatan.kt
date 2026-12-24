@@ -153,7 +153,7 @@ object Jembatan {
             sambungUlang()
         }
         override fun ditolak() { pesan.value = "Pemilik belum menerima permintaanmu."; Hp.gabung = null; Hp.token = ""; putus(Sambungan.MATI) }
-        override fun dikeluarkan() { Gudang.kosongkan(); Hp.saya = ""; Hp.token = ""; Hp.ruang = ""; Hp.rev = 0; Hp.terkunci = "keluar"; putus(Sambungan.MATI) }
+        override fun dikeluarkan() { Gudang.kosongkan(); Hp.saya = ""; Hp.token = ""; Hp.ruang = ""; Hp.rev = 0; Hp.terkunci = "keluar"; Hp.langkah = "sambut"; putus(Sambungan.MATI) }
     }
 
     /** Ada catatan baru di HP ini: siarkan ke anggota, atau kirim ke pemilik. */

@@ -69,9 +69,10 @@ class Pelayan(private val kunci: KunciHp, private val gudang: GudangPemilik, pri
         val a = gudang.anggota().firstOrNull { it.second.kunci == h[1] }
         val u = if (a == null) gudang.undangan().firstOrNull { sha256("cari" + it.tiket).hex() == h[3] } ?: return else null
         val balas = acak(16)
-        sesi[sid] = Sesi(umum, Saluran.buat(kunci, umum, nonce + balas + (u?.tiket ?: "").toByteArray(), true), u)
+        // Identitasnya dipasang sebelum membalas: anggota bisa langsung mengirim begitu balasan sampai.
+        sesi[sid] = Sesi(umum, Saluran.buat(kunci, umum, nonce + balas + (u?.tiket ?: "").toByteArray(), true), u).apply { if (a?.first?.hapus == null) id = a?.first?.id }
         kirim(sid, "h|" + balas.b64())
-        if (a?.first?.hapus != null) ke(sid, Pesan.Keluar) else sesi[sid]?.id = a?.first?.id
+        if (a?.first?.hapus != null) ke(sid, Pesan.Keluar)
     }
 
     private fun tangani(sid: String, x: Sesi, p: Pesan) {
