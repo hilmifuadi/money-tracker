@@ -123,7 +123,10 @@ class LayarTest {
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
     /** Terlihat di layar tanpa membuka laci notifikasi. */
-    private fun melayang(teks: String) { if (hp.wait(Until.hasObject(By.textContains(teks)), 10_000) != true) { potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" }) } }
+    private fun melayang(teks: String) { if (hp.wait(Until.hasObject(By.textContains(teks)), 10_000) != true) {
+        // Catatan pop-up milik sistem: membedakan pop-up yang ditahan Android dari yang tampil tetapi tidak terlihat tes.
+        hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService").lines().filter { Regex("HeadsUp|heads up|Interrupt|HUN", RegexOption.IGNORE_CASE).containsMatchIn(it) && "sobatkas" in it }.takeLast(40).forEach { android.util.Log.i("UJI", it.trim().take(900)) }
+        potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" }) } }
 
     /** Tawaran, "kubaca dulu", dua pertanyaan, lalu hasilnya: semuanya harus melayang sendiri. */
     @Test fun c_rantaiPopup() {
@@ -133,7 +136,7 @@ class LayarTest {
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
         // Beruntun secepat mungkin: tidak boleh ada kabar yang tertelan pop-up sebelumnya.
-        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
+        repeat(30) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
