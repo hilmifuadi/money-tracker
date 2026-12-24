@@ -79,26 +79,33 @@ object Kabar {
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
     private fun kirim(tag: String, b: Notification.Builder, nomor: Int = 1) {
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
-        // Android menumpuk notifikasi yang tidak berkelompok (sejak yang keempat, di Android 16 lebih cepat) dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
-        b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-        // Sebelum Android 16, kelompok tanpa induk tetap tampil satu per satu.
-        if (Build.VERSION.SDK_INT >= 36) nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
+        // Android 16 menumpuk notifikasi yang tidak berkelompok dan menarik pop-up-nya, jadi kelompoknya dibuat sendiri.
+        if (Build.VERSION.SDK_INT >= 36) {
+            nm.notify(INDUK, 1, dasar("kabar", "SobatKas", "Ada kabar dari Soka.").setGroup(INDUK).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).build())
+            b.setGroup(INDUK).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
+        }
         nm.notify(tag, nomor, b.build())
     }
     /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya bergantian 1 dan 2 supaya HP menganggapnya baru dan memunculkannya lagi. */
     private val nomor = HashMap<String, Int>()
-    @Synchronized private fun ganti(tag: String, b: Notification.Builder, diam: Boolean = false) {
+    /** Pop-up yang diganti saat baru muncul kadang ditelan Android, jadi tiap kabar diberi waktu tampil. Karena itu jangan dipanggil dua kali beruntun dari benang layar. */
+    private val tampil = HashMap<String, Long>()
+    private fun ganti(tag: String, b: Notification.Builder, diam: Boolean = false) {
+        val sisa = synchronized(this) { (tampil[tag] ?: 0) + 1_000 - SystemClock.elapsedRealtime() }; if (sisa > 0) Thread.sleep(sisa)
+        synchronized(this) { tampil[tag] = SystemClock.elapsedRealtime(); pasang(tag, b, diam) }
+    }
+    private fun pasang(tag: String, b: Notification.Builder, diam: Boolean) {
         val lama = nomor[tag] ?: nm.activeNotifications.firstOrNull { it.tag == tag }?.id ?: 2
         if (diam) return kirim(tag, b.setOnlyAlertOnce(true), lama)
         kirim(tag, b, 3 - lama); nm.cancel(tag, lama); nomor[tag] = 3 - lama
     }
     private const val INDUK = "soka"
     @Synchronized fun tutup(tag: String) {
-        nm.cancel(tag, 1); nm.cancel(tag, 2); nomor.remove(tag)
+        nm.cancel(tag, 1); nm.cancel(tag, 2); nomor.remove(tag); tampil.remove(tag)
         if (nm.activeNotifications.none { it.notification.group == INDUK && it.tag != INDUK && it.tag != tag }) nm.cancel(INDUK, 1)
     }
     /** Bukunya sudah tidak ada di HP ini, jadi kabarnya juga. */
-    @Synchronized fun bersih() { nm.cancelAll(); nomor.clear() }
+    @Synchronized fun bersih() { nm.cancelAll(); nomor.clear(); tampil.clear() }
     private val rame get() = Hp.soka == "rame"
 
     fun siaga(): Notification = Notification.Builder(c, "siaga").setSmallIcon(R.drawable.ikon_kecil).setContentTitle(if (Hp.jedaSampai > System.currentTimeMillis()) "Soka istirahat dulu" else "Soka siaga")

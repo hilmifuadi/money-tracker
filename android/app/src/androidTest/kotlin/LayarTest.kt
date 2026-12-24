@@ -132,6 +132,8 @@ class LayarTest {
         // Lacinya sudah berisi beberapa kabar lama, seperti di HP yang dipakai sehari-hari: Android lalu ingin menumpuknya.
         repeat(3) { Kabar.ingat("lama$it", "Pengingat lama $it", "Sudah ada di laci.", "laporan") }; Thread.sleep(3_000)
         val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
+        // Beruntun secepat mungkin: tidak boleh ada kabar yang tertelan pop-up sebelumnya.
+        repeat(6) { i -> Kabar.tawar(Uri.parse("content://uji/cepat"), Hp.kini(), "cepat$i"); melayang("Catat yang ini?"); Kabar.membaca("cepat$i"); melayang("Sebentar, kubaca dulu"); Kabar.hasil("cepat$i", "Tercatat ke-$i", "Rp1.000, Uji", emptyList()); melayang("Tercatat ke-$i"); Kabar.tutup("cepat$i"); Thread.sleep(700) }
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
@@ -139,24 +141,6 @@ class LayarTest {
         sentuh("rantai", "Keluar") { kini().tanya == Tanya.AKUN }; melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
         sentuh("rantai", "Tunai") { kini().tanya == null }; melayang("Tercatat!"); potret("e7-tercatat")
         assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
-    }
-
-    /** Sementara: membandingkan cara mengganti notifikasi, untuk mencari kenapa pop-up kadang tidak muncul lagi. */
-    @Test fun c_ukurGanti() {
-        Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
-        contoh(); buka(); hp.pressHome(); Thread.sleep(1_500); Kabar.bersih()
-        val nm = c.getSystemService(android.app.NotificationManager::class.java); val gagal = java.util.TreeMap<String, Int>(); var awal = 0
-        fun n(saluran: String, judul: String, grup: Boolean) = android.app.Notification.Builder(c, saluran).setSmallIcon(R.drawable.ikon_kecil).setContentTitle(judul).setContentText("uji").apply { if (grup) setGroup("soka").setGroupAlertBehavior(android.app.Notification.GROUP_ALERT_CHILDREN) }.build()
-        for (cara in listOf("timpa", "baru", "tutupdulu", "kelompok")) for (jeda in listOf(0L, 800L)) { val kunci = "$cara-$jeda"; gagal[kunci] = 0
-            repeat(5) { i ->
-                nm.cancelAll(); Thread.sleep(700); var isi = 0; while (kabar().size < 2 && isi < 3) { nm.notify("isi", ++isi, n("kabar", "Isi laci", cara == "kelompok")); Thread.sleep(400) }; awal = kabar().size
-                val a = "Awal $kunci $i"; val b = "Lanjut $kunci $i"; val g = cara == "kelompok"
-                nm.notify("u", 1, n("tawar", a, g)); if (hp.wait(Until.hasObject(By.text(a)), 6_000) != true) gagal[kunci] = gagal[kunci]!! + 100
-                Thread.sleep(jeda)
-                when (cara) { "timpa" -> nm.notify("u", 1, n("hasil", b, g)); "tutupdulu" -> { nm.cancel("u", 1); nm.notify("u", 2, n("hasil", b, g)) }; else -> { nm.notify("u", 2, n("hasil", b, g)); nm.cancel("u", 1) } }
-                if (hp.wait(Until.hasObject(By.text(b)), 5_000) != true) gagal[kunci] = gagal[kunci]!! + 1
-            } }
-        android.util.Log.i("UJI", "ukur (isi awal $awal, 100 = tawaran gagal): $gagal"); nm.cancelAll(); fail("UKUR isi awal $awal: $gagal")
     }
 
     @Test fun d_cadangan() {
