@@ -1,5 +1,6 @@
 package io.github.hilmifuadi.sobatkas.inti
 
+import io.github.hilmifuadi.sobatkas.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
@@ -134,6 +135,25 @@ class IntiTest {
         val a = KunciHp.baru(); val p = KunciHp.baru(); val g = acak(32)
         val sa = Saluran.buat(a, p.umum, g, false); val sp = Saluran.buat(p, a.umum, g, true)
         val m = sa.tutup("rahasia"); assertEquals("rahasia", sp.buka(m)); assertTrue(runCatching { sp.buka(m) }.isFailure)
+    }
+
+    @Test fun yangMenungguDibaca() {
+        fun a(status: String, jenis: String = GAMBAR, asal: String = "") = Antre("x", jenis, "", 0, asal, status, 0, 0, "")
+        fun pemilik(vararg l: Antre) = kalimatAntre(l.toList(), "", Sambungan.MATI)
+        assertNull(pemilik()); assertNull("milik HP lain tidak ikut", pemilik(a("antre", asal = "org:x"), a("selesai"), a("batal")))
+        assertEquals("1 gambar sedang kubaca. Belum dihitung ke saldo.", pemilik(a("antre")))
+        assertEquals("2 gambar menunggu kunci AI. Belum dihitung ke saldo.", pemilik(a("antre"), a("kunci")))
+        assertEquals("2 gambar atau kalimat menunggu internet. Belum dihitung ke saldo.", pemilik(a("offline"), a("offline", KALIMAT)))
+        fun anggota(s: Sambungan, status: String = "antre") = kalimatAntre(listOf(a(status)), "Rani", s)
+        assertEquals("1 gambar menunggu HP Rani tersambung. Belum dihitung ke saldo.", anggota(Sambungan.PEMILIK_MATI))
+        assertEquals("1 gambar menunggu sambungan ke HP Rani. Belum dihitung ke saldo.", anggota(Sambungan.MENYAMBUNG))
+        assertEquals("1 gambar sedang dibaca lewat HP Rani. Belum dihitung ke saldo.", anggota(Sambungan.TERSAMBUNG))
+        assertEquals("1 gambar menunggu AI di HP Rani. Belum dihitung ke saldo.", anggota(Sambungan.TERSAMBUNG, "menunggu"))
+    }
+
+    @Test fun jedaMenyambung() {
+        assertEquals(listOf(4_000L, 8_000L, 16_000L, 240_000L, 240_000L), listOf(0, 1, 2, 6, 99).map { jedaUlang(it, false) })
+        assertEquals(listOf(4_000L, 8_000L, 15_000L, 15_000L), listOf(0, 1, 2, 99).map { jedaUlang(it, true) })
     }
 
     @Test fun tanya() {

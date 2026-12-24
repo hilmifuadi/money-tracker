@@ -8,7 +8,7 @@ Most money trackers die in week two, because typing in every coffee is boring. S
 
 It is an Android app in Indonesian, for rupiah. Free, MIT licensed, no ads, no account.
 
-> **This is a test version (0.1.0).** It passes automated tests on Android emulators. It has not been used on many real phones yet. Keep a backup, and don't make it your only record.
+> **This is a test version (0.1.1).** It passes automated tests on Android emulators. It has not been used on many real phones yet. Keep a backup, and don't make it your only record.
 
 <p align="center"><img src="assets/layar.png" alt="Envelope view, calendar view, the receipt list and a dark theme" width="100%"></p>
 
@@ -23,7 +23,7 @@ It is an Android app in Indonesian, for rupiah. Free, MIT licensed, no ads, no a
 
 ## Install
 
-1. On your phone, open [Releases](https://github.com/hilmifuadi/money-tracker/releases) and download `SobatKas-0.1.0.apk`.
+1. On your phone, open [Releases](https://github.com/hilmifuadi/money-tracker/releases) and download `SobatKas-0.1.1.apk`.
 2. Open the file. Android asks whether your browser may install apps. Allow it.
 3. Open SobatKas and follow Soka.
 
