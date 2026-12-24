@@ -1,0 +1,29 @@
+# Setiap push: tes hitungan, tes Buku bersama lewat penghubung sungguhan, lint, lalu tes di emulator.
+name: Periksa
+on:
+  push: { branches: [main, "fitur/**"] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "periksa-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  kode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.6.0" }
+      - name: Nyalakan penghubung
+        working-directory: penghubung
+        run: |
+          npx --yes wrangler@4 dev --port 8799 > wrangler.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8799/ && break; sleep 1; done
+      - name: Tes dan lint
+        working-directory: android
+        env: { PENGHUBUNG: "http://127.0.0.1:8799" }
+        run: gradle :app:testDebugUnitTest :app:lintDebug --console=plain
+      - if: failure()
+        run: tail -60 penghubung/wrangler.log
