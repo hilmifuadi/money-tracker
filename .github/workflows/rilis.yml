@@ -18,7 +18,9 @@ jobs:
       - name: Buku bersama lewat penghubung resmi
         working-directory: android
         env: { PENGHUBUNG: "https://sobatkas.hilmifuadi.workers.dev" }
-        run: gradle :app:testDebugUnitTest --console=plain
+        run: |
+          for i in 1 2 3 4; do gradle :app:assembleDebug --console=plain && break; gradle --stop; sleep $((i * 40)); done
+          gradle :app:testDebugUnitTest --console=plain
       - name: Rakit APK
         working-directory: android
         env: { KUNCI: "${{ secrets.KUNCI }}", KUNCI_SANDI: "${{ secrets.KUNCI_SANDI }}", KUNCI_FILE: "${{ runner.temp }}/sobatkas.jks" }
