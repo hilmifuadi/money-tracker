@@ -75,7 +75,8 @@ object Kabar {
     private fun tombol(teks: String, aksi: String, vararg x: Pair<String, String>) = Notification.Action.Builder(null as Icon?, teks, PendingIntent.getBroadcast(c, (aksi + x.joinToString { it.second }).hashCode(),
         Intent(c, Tindakan::class.java).setAction(aksi + "#" + x.joinToString("#") { it.second }).putExtra("aksi", aksi).apply { x.forEach { putExtra(it.first, it.second) } }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
     private fun tombolBuka(teks: String, tujuan: String) = Notification.Action.Builder(null as Icon?, teks, buka(tujuan)).build()
-    private fun kirim(tag: String, b: Notification.Builder) { if (c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33) nm.notify(tag, 1, b.build()) }
+    // Tanpa kelompok sendiri, Android 16 langsung menumpuk notifikasi dan pop-up-nya tidak melayang.
+    private fun kirim(tag: String, b: Notification.Builder) { if (c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < 33) nm.notify(tag, 1, b.setGroup(tag).build()) }
     fun tutup(tag: String) = nm.cancel(tag, 1)
     private val rame get() = Hp.soka == "rame"
 

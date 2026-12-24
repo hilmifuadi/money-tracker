@@ -97,9 +97,10 @@ class LayarTest {
             potret("e1-gagal"); val n = hp.executeShellCommand("dumpsys notification --noredact").lines().filter { "sobatkas" in it || "HeadsUp" in it }.take(12).joinToString("\n")
             fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
         }
-        potret("e1-popup")
-        hp.openNotification(); ada(By.text("Catat yang ini?"), "notifikasi"); potret("e2-laci"); (hp.findObject(By.text("Catat")) ?: hp.findObject(By.text("CATAT"))).click()
-        tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
+        val catat = By.text(java.util.regex.Pattern.compile("(?i)catat")); val tombol = hp.wait(Until.findObject(catat), 2_000)
+        hp.executeShellCommand("screencap -p /data/local/tmp/uji/${Build.VERSION.SDK_INT}-e1-popup.png")
+        assertNotNull("pop-up tanpa tombol Catat", tombol); tombol.click()
+        tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; hp.openNotification(); potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
     }
 
