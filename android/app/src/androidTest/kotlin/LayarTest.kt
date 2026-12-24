@@ -11,6 +11,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.Configurator
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -122,12 +123,13 @@ class LayarTest {
         repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
         android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
     }
-    /** Terlihat di layar tanpa membuka laci notifikasi. Jendelanya dibaca langsung: UiAutomator menunggu layar diam dulu, padahal pop-up "kubaca dulu" terus bergerak dan keburu hilang. */
+    /** Terlihat di layar tanpa membuka laci notifikasi. UiAutomator biasanya menunggu layar diam dulu, padahal pop-up "kubaca dulu" terus bergerak dan keburu hilang, jadi tunggunya dimatikan. */
     private fun melayang(teks: String) {
-        val batas = System.currentTimeMillis() + 10_000
-        while (System.currentTimeMillis() < batas) { if (ins.uiAutomation.windows.any { j -> j.root?.findAccessibilityNodeInfosByText(teks).orEmpty().isNotEmpty() }) return; Thread.sleep(100) }
-        // Catatan pop-up milik sistem, supaya ketahuan apa yang menahannya.
-        hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService NotifHeadsUpLog NotifInterruptLog").lines().filter { it.isNotBlank() }.takeLast(50).forEach { android.util.Log.i("UJI", it.trim().take(400)) }
+        val k = Configurator.getInstance(); val semula = k.waitForIdleTimeout; k.waitForIdleTimeout = 0
+        val ya = try { hp.wait(Until.hasObject(By.textContains(teks)), 10_000) == true } finally { k.waitForIdleTimeout = semula }
+        if (ya) return
+        // Keputusan sistem, supaya ketahuan apakah pop-up-nya ditahan Android atau tidak terlihat tes.
+        hp.executeShellCommand("dumpsys activity service com.android.systemui/.SystemUIService NotifHeadsUpLog NotifInterruptLog").lines().filter { "sobatkas|" in it && "importance < HIGH" !in it }.takeLast(20).forEach { android.util.Log.i("UJI", it.trim().take(300)) }
         potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" })
     }
 
