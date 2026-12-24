@@ -60,7 +60,7 @@ _Hindari_: Chat, riwayat
 ## Uang
 
 **Akun**:
-Tempat uang berada dan yang punya **Saldo**, misalnya BCA, GoPay Agung, atau Tunai. Dua GoPay milik dua orang adalah dua **Akun**.
+Tempat uang berada dan yang punya **Saldo**, misalnya BCA, GoPay Rani, atau Tunai. Dua GoPay milik dua orang adalah dua **Akun**.
 _Hindari_: Dompet, rekening, sumber dana
 
 **Saldo**:

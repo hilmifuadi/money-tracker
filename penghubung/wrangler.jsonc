@@ -1,0 +1,10 @@
+{
+  "name": "sobatkas",
+  "main": "index.js",
+  "compatibility_date": "2026-04-07",
+  "workers_dev": true,
+  // BLOKIR: id ruang yang diblokir pengelola, dipisah koma.
+  "vars": { "JATAH_HARIAN": "20000", "BLOKIR": "" },
+  "durable_objects": { "bindings": [{ "name": "RUANG", "class_name": "Ruang" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ruang"] }]
+}
