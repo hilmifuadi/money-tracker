@@ -115,6 +115,12 @@ class LayarTest {
 
     private fun kabar() = c.getSystemService(android.app.NotificationManager::class.java).activeNotifications.toList()
     private fun tekan(tag: String, tombol: String) = kabar().first { k -> k.tag == tag && k.notification.actions.orEmpty().any { it.title == tombol } }.notification.actions.first { it.title == tombol }.actionIntent.send()
+    /** Mengetuk tombol di pop-up seperti orang. Pop-up-nya bergerak, jadi bila ketukannya meleset, tombolnya dijalankan dari notifikasinya. */
+    private fun sentuh(tag: String, tombol: String, jadi: () -> Boolean) {
+        runCatching { Thread.sleep(700); hp.wait(Until.findObject(By.text(tombol)), 2_000)?.click() }
+        repeat(30) { if (jadi()) { android.util.Log.i("UJI", "$tombol: kena sentuhan"); return }; Thread.sleep(100) }
+        android.util.Log.i("UJI", "$tombol: meleset"); tekan(tag, tombol)
+    }
     /** Terlihat di layar tanpa membuka laci notifikasi. */
     private fun melayang(teks: String) { if (hp.wait(Until.hasObject(By.textContains(teks)), 10_000) != true) { potret("gagal"); fail("tidak melayang: $teks\n" + kabar().joinToString("\n") { "${it.tag} ${it.id} ${it.notification.channelId} ${it.notification.extras.getString("android.title")}" }) } }
 
@@ -122,14 +128,14 @@ class LayarTest {
     @Test fun c_rantaiPopup() {
         Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
         contoh(); buka(); hp.pressHome(); Thread.sleep(1_500)
-        val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK))
+        val id = idBaru(); Gudang.simpan(id to Transaksi(Jenis.KELUAR, 64_000, Hp.kini(), "Struk Uji", "", tanya = Tanya.JENIS, siapa = PEMILIK)); fun kini() = Gudang.buku.value.rekam.getValue(id).isi as Transaksi
         Kabar.tawar(Uri.parse("content://uji/rantai"), Hp.kini(), "rantai"); melayang("Catat yang ini?")
         Kabar.membaca("rantai"); melayang("Sebentar, kubaca dulu"); potret("e4-membaca")
         // Jedanya menunggu pop-up sebelumnya masuk ke laci, supaya yang dites benar-benar muncul lagi.
-        Thread.sleep(8_000); Kabar.soal("rantai", id, Gudang.buku.value.rekam.getValue(id).isi as Transaksi); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
-        tekan("rantai", "Keluar"); melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
-        Thread.sleep(8_000); tekan("rantai", "Tunai"); melayang("Tercatat!"); potret("e7-tercatat")
-        assertEquals("akun:tunai", (Gudang.buku.value.rekam.getValue(id).isi as Transaksi).akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
+        Thread.sleep(8_000); Kabar.soal("rantai", id, kini()); melayang("Struk Uji, uang keluar atau masuk?"); potret("e5-tanya-jenis")
+        sentuh("rantai", "Keluar") { kini().tanya == Tanya.AKUN }; melayang("Struk Uji, pakai akun apa?"); potret("e6-tanya-akun")
+        sentuh("rantai", "Tunai") { kini().tanya == null }; melayang("Tercatat!"); potret("e7-tercatat")
+        assertEquals("akun:tunai", kini().akun); tunggu("tinggal satu notifikasi") { kabar().count { it.tag == "rantai" } == 1 }
     }
 
     @Test fun d_cadangan() {
