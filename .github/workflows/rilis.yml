@@ -48,7 +48,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back none
           script: bash .github/cek-rilis.sh SobatKas-${GITHUB_REF_NAME#v}.apk
       - name: Terbitkan
         env: { GH_TOKEN: "${{ github.token }}" }

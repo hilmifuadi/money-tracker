@@ -6,7 +6,7 @@ adb shell settings put global window_animation_scale 0; adb shell settings put g
 timeout 60 adb pull /data/local/tmp/uji gambar || true
 timeout 60 adb logcat -d > logcat.txt
 if [ $R -ne 0 ]; then
-  echo "=== TES GAGAL"; grep -hA8 "<failure" -r android/app/build/outputs/androidTest-results --include=*.xml | cut -c1-300
+  echo "=== TES GAGAL"; grep -hA18 "<failure" -r android/app/build/outputs/androidTest-results --include=*.xml | cut -c1-300
   grep -E "TestRunner: (started|finished|failed)|FATAL EXCEPTION|AndroidRuntime" logcat.txt | cut -c1-250 | tail -60
 fi
 [ $R -ne 0 ] && exit $R

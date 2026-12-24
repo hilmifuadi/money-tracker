@@ -93,7 +93,11 @@ class LayarTest {
         contoh(); buka(); ins.runOnMainSync { Siaga.nyalakan(c) }; tunggu("siaga hidup") { Siaga.hidup }; tunggu("foto terakhir diingat") { Hp.fotoTerakhir > 0 }; hp.pressHome()
         val u = c.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "Screenshot_uji.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg"); put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Screenshots"); put(MediaStore.Images.Media.IS_PENDING, 1) })!!
         c.contentResolver.openOutputStream(u)!!.use { it.write(Ai.contoh) }; c.contentResolver.update(u, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
-        assertNotNull("pop-up tidak muncul", hp.wait(Until.findObject(By.text("Catat yang ini?")), 15_000)); potret("e1-popup")
+        if (hp.wait(Until.findObject(By.text("Catat yang ini?")), 15_000) == null) {
+            potret("e1-gagal"); val n = hp.executeShellCommand("dumpsys notification --noredact").lines().filter { "sobatkas" in it || "HeadsUp" in it }.take(12).joinToString("\n")
+            fail("pop-up tidak muncul. id foto ${u.lastPathSegment}, terakhir dilihat ${Hp.fotoTerakhir}, siaga ${Siaga.hidup}, siap ${Siaga.popupSiap(c)}, jeda ${Hp.jedaSampai}\n$n")
+        }
+        potret("e1-popup")
         hp.openNotification(); ada(By.text("Catat yang ini?"), "notifikasi"); potret("e2-laci"); (hp.findObject(By.text("Catat")) ?: hp.findObject(By.text("CATAT"))).click()
         tunggu("masuk antrean") { Gudang.antre.value.any { it.status == "kunci" } }; potret("e3-tanpa-kunci"); c.contentResolver.delete(u, null, null); hp.pressBack()
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
