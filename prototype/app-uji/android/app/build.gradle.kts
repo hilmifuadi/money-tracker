@@ -2,7 +2,7 @@ plugins { id("com.android.application") version "9.5.3" }
 
 android {
     namespace = "uji"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "io.github.hilmifuadi.sobatkas.uji"
         minSdk = 31
