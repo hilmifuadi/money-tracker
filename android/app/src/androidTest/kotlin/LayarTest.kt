@@ -112,6 +112,20 @@ class LayarTest {
         assertTrue("tidak ada yang tercatat tanpa dibaca", Gudang.buku.value.tx.none { it.isi.nominal == 23_500L && it.isi.gambar != null })
     }
 
+    /** Tawaran, "kubaca dulu", pertanyaan, lalu hasilnya: semuanya harus melayang sendiri tanpa laci notifikasi dibuka. */
+    @Test fun c_rantaiPopup() {
+        Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
+        contoh(); buka(); hp.pressHome(); Thread.sleep(1_500)
+        val hasil = ArrayList<String>(); val (id, t) = Gudang.buku.value.tanya.first(); val u = Uri.parse("content://uji/rantai"); val g = u.toString()
+        fun cek(apa: String, teks: String) { val ya = hp.wait(Until.hasObject(By.textContains(teks)), 8_000); hasil += "$apa: ${if (ya) "melayang" else "TIDAK"}"; potret("e4-" + apa.replace(Regex("[^a-z]"), "")); Thread.sleep(6_000) }
+        Kabar.tawar(u, Hp.kini()); cek("tawaran", "Catat yang ini?")
+        Kabar.membaca(g); cek("membaca", "kubaca dulu")
+        Kabar.soal(g, id, t); cek("pertanyaan", "pakai akun apa?")
+        Kabar.soal(g, id, t.copy(tanya = Tanya.BESAR)); cek("pertanyaan kedua", "lebih besar dari biasanya")
+        Kabar.hasil(g, "Tercatat!", "Rp75.000, Warung Bu Tini", listOf(id)); cek("hasil", "Tercatat!")
+        assertTrue(hasil.joinToString(), hasil.none { "TIDAK" in it })
+    }
+
     @Test fun d_cadangan() {
         contoh(); val b = Gudang.buku.value; val kode = Hp.kodePemulihan; val file = kunciDenganKode(kode, Gudang.isiCadangan(Hp.peti())); val ruang = Hp.ruang; val umum = Hp.kunciHp.umum.b64()
         assertNull(bukaDenganKode(kodeBaru(), file)); mulaiUlang(); assertTrue(Gudang.buku.value.rekam.isEmpty())
