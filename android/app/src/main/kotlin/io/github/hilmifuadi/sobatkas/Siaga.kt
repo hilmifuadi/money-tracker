@@ -88,7 +88,7 @@ object Kabar {
     }
     /** Kabar tentang gambar yang sama saling menggantikan, tetapi nomornya bergantian 1 dan 2 supaya HP menganggapnya baru dan memunculkannya lagi. */
     private val nomor = HashMap<String, Int>()
-    /** Pop-up yang diganti saat baru muncul kadang ditelan Android, jadi tiap kabar diberi waktu tampil. Karena itu jangan dipanggil dua kali beruntun dari benang layar. */
+    /** Tiap kabar tampil minimal 1 detik supaya sempat terbaca. Karena itu jangan dipanggil dua kali beruntun dari benang layar. */
     private val tampil = HashMap<String, Long>()
     private fun ganti(tag: String, b: Notification.Builder, diam: Boolean = false) {
         val sisa = synchronized(this) { (tampil[tag] ?: 0) + 1_000 - SystemClock.elapsedRealtime() }; if (sisa > 0) Thread.sleep(sisa)
