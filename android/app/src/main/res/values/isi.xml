@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">SobatKas</string>
+    <string name="bagikan">Catat di SobatKas</string>
+    <color name="kuning">#FFD23F</color>
+    <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/kuning</item>
+        <item name="android:windowSplashScreenBackground">@color/kuning</item>
+    </style>
+</resources>

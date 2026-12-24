@@ -101,6 +101,7 @@ class Pelayan(private val kunci: KunciHp, private val gudang: GudangPemilik, pri
     }
     fun tolakGabung(sid: String) { ke(sid, Pesan.Ditolak); sesi.remove(sid) }
     fun jawabAi(sid: String, p: Pesan.JawabAi) = ke(sid, p)
+    fun jawabAnggota(id: String, p: Pesan.JawabAi) = sesi.filterValues { it.id == id }.keys.forEach { ke(it, p) }
     fun keluarkan(id: String) = sesi.filterValues { it.id == id }.keys.forEach { ke(it, Pesan.Keluar); sesi.remove(it) }
 
     fun siarkan() = sesi.forEach { (sid, x) -> if (x.id != null && x.rev >= 0) susul(sid, x, false) }
