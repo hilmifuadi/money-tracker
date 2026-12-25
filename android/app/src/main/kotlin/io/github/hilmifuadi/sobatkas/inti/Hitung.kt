@@ -84,12 +84,13 @@ class Buku(val rekam: Map<String, Rekam> = emptyMap()) {
         return h
     }
 
-    fun aman(hari: LocalDate): HitungAman? {
-        val p = periode(hari)
-        val sisa = sisaAnggaran(p) ?: return null
-        val kini = tx.sumOf { (_, t) -> if (t.waktu.tanggal() == hari) t.belanja().sumOf { it.nominal } else 0L }
-        val tag = tagihan.sumOf { if (LocalDate.ofEpochDay(it.isi.jatuh) <= p.akhir) it.isi.nominal else 0L }
-        val n = (p.akhir.toEpochDay() - hari.toEpochDay()).toInt() + 1
+    /** Untuk satu kategori bila disebut, dan dibagi sampai `sampai` atau akhir periode, mana yang lebih dulu. Tagihan disisihkan untuk seluruh periode. */
+    fun aman(hari: LocalDate, kategori: String? = null, sampai: LocalDate? = null): HitungAman? {
+        val p = periode(hari); val ujung = maxOf(minOf(sampai ?: p.akhir, p.akhir), hari)
+        val sisa = (if (kategori == null) sisaAnggaran(p) else jatah(p)[kategori]?.minus(belanja(p)[kategori] ?: 0L)) ?: return null
+        val kini = tx.sumOf { (_, t) -> if (t.waktu.tanggal() == hari) t.belanja().sumOf { if (kategori == null || it.kategori == kategori) it.nominal else 0L } else 0L }
+        val tag = tagihan.sumOf { if (LocalDate.ofEpochDay(it.isi.jatuh) <= p.akhir && (kategori == null || it.isi.kategori == kategori)) it.isi.nominal else 0L }
+        val n = (ujung.toEpochDay() - hari.toEpochDay()).toInt() + 1
         return HitungAman(sisa + kini, tag, n, kini, maxOf(0, Math.floorDiv(sisa + kini - tag, n.toLong()) / 500 * 500 - kini))
     }
 

@@ -41,7 +41,7 @@ fun tebakKategori(b: Buku, nama: String): String =
  */
 fun bacaKalimat(b: Buku, kalimat: String, kini: Long, siapa: String): List<Transaksi>? {
     val s = kalimat.trim()
-    if (s.isEmpty() || s.endsWith("?") || Regex("""\b(berapa|ubah|ganti|hapus|batalkan|anggaran|jatah|tagihan|tabung\w*|nabung|kemarin|lusa|tadi malam|minggu|bulan|tanggal|patungan|refund|kembali|kali|x|@)\b""").containsMatchIn(s.lowercase())) return null
+    if (s.isEmpty() || s.endsWith("?") || Regex("""\b(berapa|ubah|ganti|hapus|batalkan|anggaran|jatah|tagihan|tabung\w*|nabung|sisa|saldo|kemarin|lusa|tadi malam|minggu|bulan|hari|tanggal|tgl|sampai|sampe|mau|pengin|pengen|ingin|rencana\w*|besok|nanti|kalau|kalo|belum|jangan|nggak|enggak|gak|ga|tidak|bisa|boleh|kenapa|patungan|refund|kembali|kali|x|@)\b""").containsMatchIn(s.lowercase())) return null
     val akun = b.akun.filter { !it.isi.sembunyi }.sortedByDescending { it.isi.nama.length }
     val tunai = akun.firstOrNull { it.isi.nama.equals("Tunai", true) } ?: akun.singleOrNull()
     return s.split(Regex(""",(?!\d)|;|\n|\s+dan\s+""")).filter { it.isNotBlank() }.map { p ->

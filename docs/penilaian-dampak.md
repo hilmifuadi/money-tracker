@@ -7,6 +7,7 @@
 | Risiko | Dampak | Yang sudah dilakukan | Sisa risiko |
 |---|---|---|---|
 | Gambar bukti bayar dibaca penyedia AI gratis | Tinggi | Peringatan sebelum memasang kunci, dikirim hanya setelah disetujui per gambar, pilihan berbayar atau tanpa AI | Sedang, di tangan pengguna |
+| Kalimat ke Soka dan 3 pertanyaan sebelumnya dibaca penyedia AI (sesudah 0.1.3) | Sedang | Mode Cepat tanpa AI, hanya pertanyaan dalam 30 menit terakhir, tanpa jawaban Soka dan saldo | Sedang, di tangan pengguna |
 | HP dicuri dalam keadaan terbuka | Sedang | Hal sensitif meminta kunci layar, kunci AI tidak tampil utuh | Isi Buku masih bisa dibaca |
 | Penghubung dibobol | Sedang | Isi terkunci dari HP ke HP, tidak ada pesan yang disimpan | Alamat internet dan waktu bisa terlihat |
 | Undangan bocor | Tinggi | Satu orang, 24 jam, disetujui pemilik, kode cocok di dua HP | Rendah |

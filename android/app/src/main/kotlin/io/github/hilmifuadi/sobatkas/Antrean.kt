@@ -20,7 +20,8 @@ import java.time.LocalDate
 
 /** Perubahan yang baru diusulkan Soka; tidak berlaku sebelum disetujui. */
 class Usul(val judul: String, val sebelum: String, val sesudah: String, val terapkan: () -> (() -> Unit))
-class Balasan(val teks: String, val urung: (() -> Unit)? = null, val usul: Usul? = null)
+/** `ulang` berisi kalimat yang belum dipahami mode Cepat, supaya bisa ditanyakan ke AI. */
+class Balasan(val teks: String, val urung: (() -> Unit)? = null, val usul: Usul? = null, val ulang: String? = null) { var lewatAi: Boolean? = null }
 
 object Antrean {
     val kerja = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -88,8 +89,8 @@ object Antrean {
                 val g = Gudang.gambar(a.id) ?: run { Gudang.ubahAntre(a.id, "batal"); Kabar.tutup(a.id); return null }
                 hasilGambar(a, Ai.bacaGambar(k, Gudang.buku.value, g))
             } else {
-                val n = Ai.pahami(k, Gudang.buku.value, a.teks)
-                if (a.asal.isEmpty()) { selesai(a, ""); sampaikan(jalankan(n)) }
+                val n = Ai.pahami(k, Gudang.buku.value, a.teks, ingatan(Gudang.bincang.value, a.asal.ifEmpty { PEMILIK }, a.teks))
+                if (a.asal.isEmpty()) { selesai(a, ""); sampaikan(jalankan(n), true) }
                 else { Gudang.ucap(a.asal, n.balasan.ifEmpty { "(${n.aksi})" }, true); selesai(a, "", JSON.encodeToString(Niat.serializer(), n)) }
             }
             return null
@@ -159,25 +160,27 @@ object Antrean {
         val a = Gudang.antre.value.firstOrNull { it.id == p.id } ?: return
         if (!p.selesai) { Gudang.ubahAntre(a.id, "menunggu"); if (a.jenis == GAMBAR) Kabar.belum(a.id, p.kabar, a.status == "menunggu") else balasan.value = Balasan(p.kabar); return }
         Gudang.ubahAntre(a.id, "selesai")
-        if (a.jenis == GAMBAR) tampilkan(a.id, p.kabar, p.tx) else sampaikan(jalankan(JSON.decodeFromString(Niat.serializer(), p.niat)))
+        if (a.jenis == GAMBAR) tampilkan(a.id, p.kabar, p.tx) else sampaikan(jalankan(JSON.decodeFromString(Niat.serializer(), p.niat)), true)
     }
 
     fun jadwalkan(jeda: Long) { app.getSystemService(JobScheduler::class.java).schedule(JobInfo.Builder(2, ComponentName(app, Pekerja::class.java)).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setMinimumLatency(jeda).build()) }
 
     // ---------- Percakapan
-    fun bilang(kalimat: String) {
+    fun bilang(kalimat: String, mode: String = if (Hp.adaAi) Hp.modeSoka else "cepat") {
         val s = kalimat.trim().take(500); if (s.isEmpty()) return
         Gudang.ucap(Hp.saya, s, false)
         balasan.value = null
         val b = Gudang.buku.value
-        bacaKalimat(b, s, Hp.kini(), Hp.saya)?.let { return sampaikan(catat(it)) }
-        bacaPertanyaan(b, s, LocalDate.now())?.let { return sampaikan(Balasan(jawab(b, it, LocalDate.now()))) }
-        if (Hp.pemilik && Hp.ai.isEmpty()) return sampaikan(Balasan(if (bacaNominal(s) == null) "Berapa harganya? Coba \"kopi 20 ribu\"." else "Kalimat itu butuh AI, dan kuncinya belum dipasang. Coba yang lebih singkat, misalnya \"kopi 20 ribu bca\"."))
+        if (mode != "ai") {
+            bacaKalimat(b, s, Hp.kini(), Hp.saya)?.let { return sampaikan(catat(it), false) }
+            bacaPertanyaan(b, s, LocalDate.now())?.let { return sampaikan(Balasan(jawab(b, it, LocalDate.now())), false) }
+        }
+        if (mode == "cepat") return sampaikan(Balasan(if (sepertiTanya(s)) "Pertanyaan itu belum kupahami tanpa AI. Coba \"berapa makan minggu ini\" atau \"uang makan per hari sampai tanggal 25\"." else if (bacaNominal(s) == null) "Berapa harganya? Coba \"kopi 20 ribu\"." else "Kalimat itu belum kupahami tanpa AI. Coba yang lebih singkat, misalnya \"kopi 20 ribu bca\".", ulang = s.takeIf { Hp.adaAi }), false)
         balasan.value = Balasan("Sebentar, kupikirkan…")
         Gudang.antrekan(Antre(idBaru(), KALIMAT, s, Hp.kini(), "", "antre", 0, 0, ""))
         dorong()
     }
-    private fun sampaikan(b: Balasan) { Gudang.ucap(Hp.saya, b.teks, true); balasan.value = b }
+    private fun sampaikan(b: Balasan, lewatAi: Boolean? = null) { b.lewatAi = lewatAi; Gudang.ucap(Hp.saya, b.teks, true); balasan.value = b }
 
     fun catat(l: List<Transaksi>): Balasan {
         val id = l.map { idBaru() to it }
@@ -195,7 +198,10 @@ object Antrean {
         return when (n.aksi) {
             "catat" -> periksa(b, Bacaan(n.transaksi.map { it.copy(akun = it.akun.ifBlank { if (it.jenis == "masuk") "" else "Tunai" }, akun_tujuan = it.akun_tujuan.ifBlank { if (it.jenis == "masuk") it.akun.ifBlank { "Tunai" } else "" }) }), Hp.kini(), Hp.saya, Hp.akunHp).catat
                 .takeIf { it.isNotEmpty() }?.let { l -> if (l.all { it.nominal == 0L }) Balasan("Berapa harganya? Coba \"kopi 20 ribu\".") else catat(l.filter { it.nominal > 0 }) } ?: Balasan("Aku belum nangkap yang mau dicatat.")
-            "tanya" -> Balasan(jawab(b, Pertanyaan(n.ukuran, kat(n.kategori), cariAkun(b, n.akun, "", Hp.akunHp), n.nama, bacaTanggal(n.dari), bacaTanggal(n.sampai)), hari))
+            "tanya" -> { val k = kat(n.kategori); val akun = cariAkun(b, n.akun, "", Hp.akunHp); val asing = n.kategori.trim().takeIf { k == null && it.isNotEmpty() }
+                if (akun == null && n.akun.isNotBlank()) Balasan("Aku nggak nemu akun ${n.akun.trim()}.")
+                else if (asing != null && n.ukuran in setOf("per_hari", "sisa_anggaran")) Balasan("Aku nggak nemu kategori $asing.")
+                else Balasan(jawab(b, Pertanyaan(n.ukuran, k, akun, n.nama.ifBlank { asing.orEmpty() }, bacaTanggal(n.dari), bacaTanggal(n.sampai)), hari)) }
             "ubah", "hapus" -> {
                 val x = b.tx.firstOrNull { (_, t) -> (n.cari_nama.isBlank() || t.nama.contains(n.cari_nama.trim(), true)) && (n.cari_nominal == 0L || t.nominal == n.cari_nominal) && (bacaTanggal(n.cari_tanggal)?.let { it == t.waktu.tanggal() } ?: true) }
                 if (x == null || (n.cari_nama.isBlank() && n.cari_nominal == 0L)) Balasan("Aku nggak nemu catatannya. Coba sebut nama dan harganya.")
@@ -238,6 +244,15 @@ object Antrean {
         // Satu jawaban bisa membuka pertanyaan berikutnya: jenisnya jelas, tetapi akunnya belum.
         Gudang.simpan(id to baru?.let { if (it.nominal <= 0) it.copy(tanya = Tanya.NOMINAL) else if (it.akun.isEmpty()) it.copy(tanya = Tanya.AKUN) else it })
     }
+}
+
+/**
+ * Pertanyaan orang ini sebelum `kalimat`, supaya lanjutan seperti "kalau transport?" dipahami AI. Kalimat catatan tidak ikut supaya tidak tercatat dua kali, dan jawaban Soka tidak ikut karena berisi saldo.
+ * shortcut: di HP pemilik, pertanyaan anggota yang dijawab cepat di HP-nya sendiri tidak diketahui; kirim lewat Pesan.MintaAi bila lanjutan anggota sering gagal.
+ */
+fun ingatan(l: List<Bincang>, siapa: String, kalimat: String): List<String> {
+    val punya = l.filter { it.siapa == siapa && !it.soka }; val i = punya.indexOfLast { it.teks == kalimat }; if (i < 0) return emptyList()
+    return punya.take(i).filter { it.waktu > punya[i].waktu - 30 * 60_000 && it.teks != kalimat && sepertiTanya(it.teks) }.takeLast(3).map { it.teks }
 }
 
 /** Nasib yang masih menunggu dibaca di HP ini, untuk layar utama. `pemilik` kosong bila HP ini pemiliknya. Null bila tidak ada. */

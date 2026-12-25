@@ -64,7 +64,7 @@ class IntiTest {
         val p = bacaKalimat(b, "topup 100rb dari BCA ke GoPay", kini, "p")!![0]
         assertEquals(Jenis.PINDAH, p.jenis); assertEquals("bca", p.akun); assertEquals("gopay", p.ke)
         assertEquals(Jenis.MASUK, bacaKalimat(b, "gaji 7,5 jt bca", kini, "p")!![0].jenis)
-        for (s in listOf("berapa makan bulan ini", "kopi", "ubah kopi jadi 20rb", "kopi 20rb kemarin", "2 kopi 20rb")) assertNull(s, bacaKalimat(b, s, kini, "p"))
+        for (s in listOf("berapa makan bulan ini", "kopi", "ubah kopi jadi 20rb", "kopi 20rb kemarin", "2 kopi 20rb", "mau beli sepatu 500 ribu", "belanja 7 hari terakhir", "sisa makan sampai tgl 25")) assertNull(s, bacaKalimat(b, s, kini, "p"))
     }
 
     private fun baca(b: Buku, vararg x: BacaanTx) = periksa(b, Bacaan(x.toList()), kini, "p")
@@ -164,5 +164,49 @@ class IntiTest {
         assertEquals("Jatah Makan sisa Rp20.000 dari Rp100.000.", j("sisa jatah makan berapa"))
         assertEquals("Saldo BCA Rp1.000.000.", j("saldo bca berapa?"))
         assertNull(j("kopi 20 ribu")); assertNull(j("apa kabar?"))
+    }
+
+    @Test fun jatahPerHari() {
+        val makan = idKategori("Makan"); val hari = LocalDate.parse("2026-12-16")
+        fun b(kini: Long = 0, mulai: Int = 1) = buku("1" to keluar(400_000, tgl = "2026-12-02"), "2" to keluar(kini, tgl = "2026-12-16"), "3" to keluar(90_000, "Belanja", "2026-12-16"), "t" to Tagihan("Katering", 100_000, makan, "bca", jatuh = LocalDate.parse("2026-12-28").toEpochDay()),
+            "l" to Tagihan("Listrik", 300_000, idKategori("Rumah"), "bca", jatuh = LocalDate.parse("2026-12-20").toEpochDay()), rencana = Rencana(jatah = mapOf(makan to 1_100_000L), mulai = mulai))
+        fun j(s: String, x: Buku = b(), h: LocalDate = hari) = bacaPertanyaan(x, s, h)?.let { jawab(x, it, h) }
+        // Kalimat yang dulu dijawab dengan belanja makan hari ini.
+        assertEquals("Jatah Makan bisa dipakai Rp60.000 per hari sampai 25 Des, 10 hari termasuk hari ini. Sudah kusisihkan Rp100.000 untuk tagihan.", j("berapa uang makan per hari yg bisa digunakan sampai tgl 25"))
+        assertEquals("Jatah Makan bisa dipakai Rp60.000 per hari sampai 25 Des, 10 hari termasuk hari ini. Hari ini sudah terpakai Rp20.000, sisa Rp40.000. Sudah kusisihkan Rp100.000 untuk tagihan.", j("berapa uang makan per hari yg bisa digunakan sampai tgl 25", b(20_000)))
+        assertEquals("sama dengan layar utama", b(20_000).aman(hari)!!.aman, b(20_000).aman(hari, null, LocalDate.parse("2026-12-31"))!!.aman)
+        // Pada tanggal 25 itu sendiri tinggal hari ini; sehari sesudahnya berarti tanggal 25 bulan depan, dipotong di akhir periode.
+        assertEquals(LocalDate.parse("2026-12-25"), bacaPertanyaan(b(), "uang makan per hari sampai tanggal 25?", LocalDate.parse("2026-12-25"))!!.sampai)
+        assertTrue(j("uang makan per hari sampai tanggal 25?", h = LocalDate.parse("2026-12-26"))!!.contains("Periode anggaranmu selesai 31 Des, jadi kuhitung sampai situ."))
+        assertEquals("Hiburan belum punya jatah, jadi belum bisa kubagi per hari. Isi dulu jatahnya di Anggaran.", j("hiburan per hari berapa"))
+        assertEquals("per_hari", bacaPertanyaan(b(), "sisa makan hari ini berapa", hari)!!.ukuran)
+        assertEquals("Tanggal 1 Des sudah lewat. Mau dihitung sampai tanggal berapa?", jawab(b(), Pertanyaan("per_hari", makan, sampai = LocalDate.parse("2026-12-01")), hari))
+    }
+
+    @Test fun jawabanCepatTidakMenebak() {
+        val hari = LocalDate.parse("2026-12-24")
+        val b = buku("1" to keluar(50_000), "2" to keluar(30_000, tgl = "2026-12-10", nama = "Superindo", akun = "bca"), "3" to keluar(20_000, tgl = "2026-12-01"), "4" to Transaksi(Jenis.MASUK, 7_000_000, ms("2026-12-05"), "Gaji", "bca"),
+            "a" to Tagihan("Listrik", 300_000, idKategori("Rumah"), "bca", jatuh = LocalDate.parse("2026-12-26").toEpochDay()), "i" to Tagihan("Internet", 200_000, idKategori("Pulsa & internet"), "bca", jatuh = LocalDate.parse("2026-12-28").toEpochDay()))
+        fun j(s: String) = bacaPertanyaan(b, s, hari)?.let { jawab(b, it, hari) }
+        for (s in listOf("kenapa makan bulan ini boros?", "rata-rata makan per hari berapa", "berapa makan setelah gajian", "berapa makan dan transport", "berapa makan dibanding bulan lalu", "saldo tanggal 10 berapa", "berapa pemasukan makan", "berapa makan per hari minggu lalu", "berapa makan tanggal 40", "kalau transport?")) assertNull(s, j(s))
+        assertEquals("10 Des, belanja Makan Rp30.000.", j("berapa makan tanggal 10?"))
+        assertEquals("1 Des sampai 10 Des, belanja Rp50.000.", j("total pengeluaran tgl 1 sampai 10"))
+        assertEquals("Periode ini, belanja superindo Rp30.000.", j("brp superindo bln ini"))
+        assertEquals("Periode ini, belanja pakai BCA Rp30.000.", j("berapa belanja bca"))
+        assertEquals("Periode ini, belanja 3 kali.", j("berapa kali aku jajan?"))
+        assertEquals("Periode ini, uang masuk gaji Rp7.000.000.", j("berapa gajiku bulan ini"))
+        assertEquals("Periode ini, belanja Transportasi Rp0.", j("ongkos bulan ini berapa"))
+        assertEquals("Total saldomu ${rupiah(b.totalSaldo)}.", j("sisa uangku berapa"))
+        assertEquals("Tagihan sampai 31 Des ada 2, total Rp500.000. Paling dekat Listrik, Rp300.000, 26 Des.", j("total tagihan bulan ini?"))
+        assertEquals("Tagihan sampai 31 Des cuma Listrik, Rp300.000, 26 Des.", j("tagihan listrik berapa"))
+        assertTrue(jawab(b, Pertanyaan(""), hari).startsWith("Yang itu aku belum bisa hitung."))
+        assertTrue(jawab(b, Pertanyaan("saldo", sampai = LocalDate.parse("2026-11-10")), hari).startsWith("Yang lampau belum bisa kuhitung."))
+    }
+
+    @Test fun ingatanHanyaPertanyaanSendiri() {
+        fun x(id: Long, teks: String, menit: Long, soka: Boolean = false, siapa: String = "p") = Bincang(id, siapa, teks, soka, menit * 60_000)
+        val l = listOf(x(1, "berapa hiburan?", 1), x(2, "berapa makan minggu ini", 40), x(3, "Makan Rp80.000.", 40, true), x(4, "kopi 20 ribu", 41), x(5, "saldo bca?", 42, siapa = "lain"), x(6, "kalau transport?", 45), x(7, "berapa saldo", 46))
+        assertEquals(listOf("berapa makan minggu ini"), ingatan(l, "p", "kalau transport?"))
+        assertEquals(emptyList<String>(), ingatan(l, "p", "tidak ada"))
     }
 }

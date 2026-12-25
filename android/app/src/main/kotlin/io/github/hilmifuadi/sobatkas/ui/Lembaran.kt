@@ -22,9 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +81,7 @@ import java.time.LocalDate
 
 // ---------- Bilang ke Soka
 @Composable private fun Bicara(a: Utama, b: Buku, tutup: () -> Unit) {
-    var s by rememberSaveable { mutableStateOf("") }
+    var s by rememberSaveable { mutableStateOf("") }; val v by Hp.versi.collectAsState(); val adaAi = remember(v) { Hp.adaAi }; var ajak by remember { mutableStateOf(false) }
     val balas by Antrean.balasan.collectAsState(); val obrolan by Gudang.bincang.collectAsState()
     DisposableEffect(Unit) { Antrean.balasan.value = null; onDispose { Antrean.balasan.value = null } }
     var foto by remember { mutableStateOf<Uri?>(null) }
@@ -90,11 +93,21 @@ import java.time.LocalDate
         val u = balas
         if (u != null) {
             T(u.teks, ukuran = 17.sp, tebal = 500)
+            u.lewatAi?.let { Kecil(if (it) "Lewat AI" else "Cepat, tanpa AI", Modifier.padding(top = 4.dp)) }
+            u.ulang?.let { k -> Pilihan { Pil("Tanyakan ke AI", true) { Antrean.bilang(k, "ai") } } }
             u.usul?.let { x -> Kartu(Modifier.padding(top = 8.dp), w.muda) { Kecil("Sebelum"); T(x.sebelum); Kecil("Sesudah", Modifier.padding(top = 6.dp)); T(x.sesudah, tebal = 800) }; Tombol("Ya, terapkan") { Antrean.terapkanUsul(x) }; Tombol("Batal", utama = false) { Antrean.balasan.value = null } }
             u.urung?.let { f -> Pilihan { Pil("Urungkan") { f(); Antrean.balasan.value = Balasan("Sudah kubatalkan.") }; Pil("Selesai", true, tutup) } }
         } else if (obrolan.isEmpty()) T("Tulis \"kopi 20 ribu, parkir 5 ribu\", atau tanya \"berapa makan minggu ini?\".")
         else obrolan.filter { it.siapa == Hp.saya }.takeLast(4).forEach { x -> T((if (x.soka) "Soka: " else "Kamu: ") + x.teks, Modifier.padding(vertical = 2.dp), 14.sp, warna = w.abu, baris = 3) }
-        Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        val r = RoundedCornerShape(10.dp); val mode = if (v >= 0 && adaAi) Hp.modeSoka else "cepat"
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(r).background(w.lubang).border(w.tebal, w.garis, r)) {
+            for ((id, nama) in listOf("otomatis" to "Otomatis", "cepat" to "Cepat", "ai" to "AI")) { val ya = mode == id
+                Box(Modifier.weight(1f).heightIn(min = 44.dp).background(if (ya) w.pita else Color.Transparent).clickable(role = Role.Tab) { if (adaAi) Hp.modeSoka = id else ajak = id != "cepat" }.semantics { selected = ya }, Alignment.Center) { T(nama, tebal = 800, warna = if (ya) w.diPita else w.ink) }
+            }
+        }
+        Kecil(when (mode) { "cepat" -> "Langsung dijawab tanpa AI dan tanpa internet."; "ai" -> "Semua kalimat lewat AI. Lebih paham, tapi lebih lama."; else -> "Yang mudah kujawab langsung, sisanya lewat AI." }, Modifier.padding(top = 4.dp))
+        if (ajak && !adaAi) { T("Mode itu butuh kunci AI.", Modifier.padding(top = 6.dp), tebal = 600); Pilihan { Pil("Pasang kunci AI", true) { Nav.tujuan("ai") } } }
+        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Isian("", s, { s = it }, Modifier.weight(1f), "Bilang ke Soka", selesai = ::kirim)
             Box(Modifier.padding(start = 8.dp).size(52.dp).clip(CircleShape).background(w.u).border(w.tebal, w.garis, CircleShape).clickable(onClick = ::kirim).semantics { contentDescription = "Kirim" }, Alignment.Center) { Gambar("kirim", 22.dp, HITAM) }
         }

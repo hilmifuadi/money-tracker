@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
@@ -116,9 +117,10 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
 @Composable fun Kartu(m: Modifier = Modifier, warna: Color = w.kertas, isi: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().padding(bottom = 10.dp).background(warna, RoundedCornerShape(10.dp)).border(w.tebal, w.garis, RoundedCornerShape(10.dp)).padding(14.dp, 12.dp), content = isi)
 @Composable fun Garis(warna: Color = w.tipis) = Box(Modifier.fillMaxWidth().height(1.dp).background(warna))
 
-@Composable fun Baris(kiri: String, kanan: String = "", kecil: String = "", warnaKanan: Color = w.ink, klik: (() -> Unit)? = null) =
+@Composable fun Baris(kiri: String, kanan: String = "", kecil: String = "", warnaKanan: Color = w.ink, seru: Boolean = false, klik: (() -> Unit)? = null) =
     Row(Modifier.fillMaxWidth().then(if (klik != null) Modifier.clickable(onClick = klik) else Modifier).heightIn(min = 48.dp).padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { T(kiri, tebal = 500); if (kecil.isNotEmpty()) Kecil(kecil) }
+        if (seru) Box(Modifier.size(22.dp).background(w.merah, CircleShape).clearAndSetSemantics { contentDescription = "Belum aktif" }, Alignment.Center) { T("!", ukuran = 14.sp, tebal = 800, warna = w.kertas) }
         if (kanan.isNotEmpty()) T(kanan, tebal = 600, warna = warnaKanan, rata = TextAlign.End, m = Modifier.widthIn(max = 190.dp))
     }
 @Composable fun Saklar(s: String, kecil: String, nyala: Boolean, ubah: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Switch) { ubah(!nyala) }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
