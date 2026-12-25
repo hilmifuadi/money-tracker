@@ -1,6 +1,6 @@
 # Kebijakan privasi SobatKas
 
-Berlaku mulai 25 Desember 2026, untuk versi uji 0.1.3 dan sesudahnya. Bagian yang bertanda "sesudah 0.1.3" baru ada di versi berikutnya. Belum ditinjau konsultan hukum.
+Berlaku mulai 25 Desember 2026, untuk versi uji 0.1.4. Di versi sebelumnya belum ada pilihan Mode Soka, dan pertanyaan sebelumnya tidak ikut dikirim ke AI. Belum ditinjau konsultan hukum.
 
 ## Tujuh janji
 
@@ -22,13 +22,13 @@ SobatKas juga menghubungi GitHub paling sering sekali sehari untuk mengecek vers
 |---|---|---|
 | Transaksi, saldo, anggaran, tagihan | Database terkunci di HP | Hanya kalau kamu mengundang anggota, membuat cadangan, mengekspor, atau menyalakan Kirim catatan ke alamat milikku |
 | Gambar bukti bayar yang kamu setujui | Database terkunci di HP | Dikirim ke penyedia AI yang kamu pasang (Google Gemini atau OpenRouter) |
-| Kalimat ke Soka | Database terkunci di HP | Dikirim ke AI hanya kalau Soka tidak bisa memahaminya sendiri, bersama nama kategori dan akunmu. Sesudah 0.1.3: lihat Mode Soka |
+| Kalimat ke Soka | Database terkunci di HP | Dikirim ke AI hanya kalau Soka tidak bisa memahaminya sendiri, bersama nama kategori dan akunmu. Bisa diubah, lihat Mode Soka |
 | Kunci AI dan Kode pemulihan | Disimpan terkunci dengan Android Keystore | Kunci AI hanya dikirim ke penyedianya |
 | Pesan antar HP anggota | Terkunci dari HP ke HP | Lewat penghubung di Cloudflare, yang tidak bisa membukanya |
 
 Screenshot yang tidak kamu setujui tidak pernah dikirim. SobatKas hanya melihat bahwa ada gambar baru yang namanya mengandung kata screenshot.
 
-## Mode Soka (sesudah 0.1.3)
+## Mode Soka
 
 - **Otomatis** (bawaan): kalimat dikirim ke AI hanya kalau Soka tidak bisa memahaminya sendiri.
 - **Cepat**: tidak ada kalimat yang dikirim ke AI.

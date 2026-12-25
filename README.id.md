@@ -10,7 +10,7 @@ Nah, padahal habis bayar biasanya kita screenshot, kan? SobatKas nungguin itu. B
 
 Aplikasinya buat Android, gratis, kodenya terbuka, tanpa iklan, dan nggak perlu bikin akun.
 
-> **Ini masih versi uji (0.1.3).** Udah lolos tes otomatis di emulator Android, tapi belum banyak dicoba di HP asli. Jadi bikin cadangan, ya, dan jangan dijadiin satu-satunya catatan kalian.
+> **Ini masih versi uji (0.1.4).** Udah lolos tes otomatis di emulator Android, tapi belum banyak dicoba di HP asli. Jadi bikin cadangan, ya, dan jangan dijadiin satu-satunya catatan kalian.
 
 <p align="center"><img src="assets/layar.png" alt="Mode Amplop, mode Kalender, Catatan, dan tema gelap" width="100%"></p>
 
@@ -29,7 +29,7 @@ Males baca? [Tonton videonya](https://hilmifuadi.github.io/money-tracker/#video)
 
 ## Cara pasang
 
-1. Dari HP, buka [halaman rilis](https://github.com/hilmifuadi/money-tracker/releases), terus unduh `SobatKas-0.1.3.apk`.
+1. Dari HP, buka [halaman rilis](https://github.com/hilmifuadi/money-tracker/releases), terus unduh `SobatKas-0.1.4.apk`.
 2. Buka filenya. Nanti Android nanya, browser-nya boleh pasang aplikasi atau nggak. Izinin.
 3. Buka SobatKas, terus ikutin Soka.
 
