@@ -89,6 +89,19 @@ object Hp {
     /** Alasan HP ini berhenti menjadi pemilik atau anggota; kosong bila normal. */
     var terkunci by teks()
 
+    /** Kirim catatan ke alamat milikku. Tidak ikut cadangan, jadi HP baru selalu mulai dalam keadaan mati. */
+    var kirimNyala by ya()
+    /** Dulu menyala di HP lama; ditawarkan lagi setelah pulih atau ambil alih. */
+    var kirimTawar by ya()
+    /** Token ditolak: tidak mengirim apa pun sampai diperbaiki. */
+    var kirimTahan by ya()
+    var kirimCoba by angka()
+    var kirimBerikut by angka()
+    var kirimSukses by angka()
+    var kirimGalat by teks()
+    var kirimAlamat by rahasia()
+    var kirimToken by rahasia()
+
     var dbKunci by rahasia()
     var kodePemulihan by rahasia()
     private var aiTeks by rahasia()

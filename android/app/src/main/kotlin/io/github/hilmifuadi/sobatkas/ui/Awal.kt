@@ -89,7 +89,7 @@ private fun setelahIzin() { Hp.langkah = if (Hp.anggota) "selesai".also { tamat(
 @Composable private fun Gabung() { var teks by rememberSaveable { mutableStateOf("") }; var n by rememberSaveable { mutableStateOf(Hp.namaku) }; val u = Undangan.baca(teks)
     Kepala("senang", "Gabung ke Buku teman"); Isian("Tempel pesan undangannya", teks, { teks = it.take(4000) }, contoh = "SOBATKAS:...", huruf = KeyboardCapitalization.None); if (teks.isNotBlank() && u == null) Kecil("Undangannya belum lengkap. Tempel seluruh pesannya.", warna = w.merah); if (u != null && u.habis < System.currentTimeMillis()) Kecil("Undangan ini sudah hangus. Minta yang baru.", warna = w.merah)
     Isian("Namamu", n, { n = it.take(30) }, huruf = KeyboardCapitalization.Words)
-    Judul("Sebelum bergabung"); listOf("Semua orang di Buku melihat semua catatan. Tidak ada transaksi tersembunyi.", "HP-mu menyimpan salinan Buku yang terkunci.", "Gambarmu dibaca memakai key pemilik, dengan aturan penyedia AI yang ia pilih.", "Percakapanmu dengan Soka terlihat oleh pemilik, dan tetap tersimpan di HP-nya walau kamu hapus di sini.").forEach { T("•  $it", Modifier.padding(vertical = 3.dp)) }
+    Judul("Sebelum bergabung"); listOf("Semua orang di Buku melihat semua catatan. Tidak ada transaksi tersembunyi.", "HP-mu menyimpan salinan Buku yang terkunci.", "Gambarmu dibaca memakai key pemilik, dengan aturan penyedia AI yang ia pilih.", "Percakapanmu dengan Soka terlihat oleh pemilik, dan tetap tersimpan di HP-nya walau kamu hapus di sini.").plus(if (u?.salinan == true) listOf("$SALINAN_ANGGOTA Itu termasuk catatanmu.") else emptyList()).forEach { T("•  $it", Modifier.padding(vertical = 3.dp)) }
     Tombol("Aku setuju, gabung", aktif = u != null && n.isNotBlank() && u.habis > System.currentTimeMillis()) { Hp.namaku = n.trim(); Hp.token = ""; Hp.kunciHp = KunciHp.baru(); Hp.terkunci = ""; Hp.gabung = u; Jembatan.pesan.value = ""; Hp.langkah = "tunggu"; Jembatan.sambungUlang() } }
 
 @Composable private fun Tunggu(b: Buku) { val g = Hp.gabung; val s by Jembatan.keadaan.collectAsState(); val p by Jembatan.pesan.collectAsState(); val halang by Jembatan.terhalang.collectAsState()
@@ -108,6 +108,6 @@ private fun setelahIzin() { Hp.langkah = if (Hp.anggota) "selesai".also { tamat(
 fun pulihkan(x: IsiCadangan, kode: String) {
     Gudang.pulihkan(x); val i = Gudang.buku.value.info; Hp.namaku = i?.pemilik ?: "Pemilik"; Hp.cadanganAkhir = x.dibuat
     if (x.peti != null) jadiPemilik(x.peti, kode)
-    else { Hp.ruang = acak(16).hex(); Hp.token = acak(24).b64(); Hp.kunciHp = KunciHp.baru(); Hp.kodePemulihan = kodeBaru(); Hp.kodeDisimpan = false; Hp.masa = 1; Hp.saya = PEMILIK; Gudang.simpan(Gudang.buku.value.anggota.map { it.id to null }); segarkanPeti(Gudang.buku.value) }
+    else { Hp.ruang = acak(16).hex(); Hp.token = acak(24).b64(); Hp.kunciHp = KunciHp.baru(); Hp.kodePemulihan = kodeBaru(); Hp.kodeDisimpan = false; Hp.masa = 1; Hp.saya = PEMILIK; Kirim.tawarkanLagi(); Gudang.simpan(Gudang.buku.value.anggota.map { it.id to null }); segarkanPeti(Gudang.buku.value) }
     Hp.langkah = "kabar"
 }

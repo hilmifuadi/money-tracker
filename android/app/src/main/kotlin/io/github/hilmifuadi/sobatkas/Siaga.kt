@@ -45,13 +45,13 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Hp.mulai(this); Kabar.mulai(this); Antrean.mulai(this); Gudang.mulai(this)
-        Gudang.setelahUbah = { Jembatan.adaUbahan(); Pengingat.anggaran() }
+        Gudang.setelahUbah = { Jembatan.adaUbahan(); Pengingat.anggaran() }; Gudang.setelahAntreKirim = Kirim::dorong
         Siaga.nyalakan(this)
         Pekerja.pasang(this)
         Jembatan.periksa()
-        Antrean.dorong()
+        Antrean.dorong(); Kirim.dorong()
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) { Jembatan.sambungUlang(); if (Gudang.antre.value.any { it.status == "offline" }) { Gudang.bangunkanAntre(); Antrean.dorong() } }
+            override fun onAvailable(network: Network) { Jembatan.sambungUlang(); Kirim.dorong(); if (Gudang.antre.value.any { it.status == "offline" }) { Gudang.bangunkanAntre(); Antrean.dorong() } }
         })
     }
 }
@@ -129,7 +129,7 @@ object Kabar {
         if (t.tanya == Tanya.NOMINAL) addAction(tombolBuka("Isi nominalnya", "tx:$id"))
     })
     fun kunciAi(isi: String) = kirim("kunci", dasar("penting", "Kunci AI perlu dicek", isi, "ai"))
-    fun penting(judul: String, isi: String) = kirim(judul, dasar("penting", judul, isi))
+    fun penting(judul: String, isi: String, tujuan: String = "") = kirim(judul, dasar("penting", judul, isi, tujuan))
     fun ingat(tag: String, judul: String, isi: String, tujuan: String) = kirim(tag, dasar("kabar", judul, isi, tujuan))
 }
 
@@ -302,7 +302,8 @@ class Pekerja : JobService() {
             when (p.jobId) {
                 1 -> { if (!Siaga.hidup && !Siaga.nyalakan(this@Pekerja)) Siaga.periksaFoto(this@Pekerja); pasangFoto(this@Pekerja) }
                 2 -> { Antrean.proses(); if (Hp.anggota) Jembatan.adaUbahan() }
-                3 -> { if (!Siaga.hidup) Siaga.nyalakan(this@Pekerja); Pengingat.harian(); Antrean.proses() }
+                3 -> { if (!Siaga.hidup) Siaga.nyalakan(this@Pekerja); Pengingat.harian(); Antrean.proses(); Kirim.proses() }
+                Kirim.PEKERJAAN -> Kirim.proses()
             }
             jobFinished(p, false)
         }

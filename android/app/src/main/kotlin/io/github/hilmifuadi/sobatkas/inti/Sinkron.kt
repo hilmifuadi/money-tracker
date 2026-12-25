@@ -24,7 +24,7 @@ private fun Pesan.teks() = JSON.encodeToString(Pesan.serializer(), this)
 private fun pesan(s: String) = JSON.decodeFromString(Pesan.serializer(), s)
 
 /** Undangan: satu orang, 24 jam. `tiket` ikut mengunci saluran, jadi penghubung tidak bisa menyamar. */
-@Serializable data class Undangan(val alamat: String, val ruang: String, val kunci: String, val tiket: String, val buku: String, val habis: Long) {
+@Serializable data class Undangan(val alamat: String, val ruang: String, val kunci: String, val tiket: String, val buku: String, val habis: Long, val salinan: Boolean = false) {
     fun teks() = "SOBATKAS:" + JSON.encodeToString(serializer(), this).toByteArray().b64()
     companion object {
         fun baca(s: String): Undangan? = runCatching { JSON.decodeFromString(serializer(), String(Regex("SOBATKAS:([\\w-]+)").find(s)!!.groupValues[1].dariB64())) }.getOrNull()

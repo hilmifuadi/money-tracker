@@ -50,7 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -112,9 +114,9 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
     Switch(nyala, null, colors = SwitchDefaults.colors(checkedThumbColor = w.kertas, checkedTrackColor = w.ink, uncheckedThumbColor = w.ink, uncheckedTrackColor = w.kertas, uncheckedBorderColor = w.ink))
 }
 
-@Composable fun Isian(label: String, nilai: String, ubah: (String) -> Unit, m: Modifier = Modifier, contoh: String = "", tipe: KeyboardType = KeyboardType.Text, huruf: KeyboardCapitalization = KeyboardCapitalization.Sentences, selesai: (() -> Unit)? = null) = Column(m.padding(vertical = 6.dp)) {
+@Composable fun Isian(label: String, nilai: String, ubah: (String) -> Unit, m: Modifier = Modifier, contoh: String = "", tipe: KeyboardType = KeyboardType.Text, huruf: KeyboardCapitalization = KeyboardCapitalization.Sentences, samar: Boolean = false, selesai: (() -> Unit)? = null) = Column(m.padding(vertical = 6.dp)) {
     if (label.isNotEmpty()) T(label, Modifier.padding(bottom = 4.dp), 14.sp, 600)
-    BasicTextField(nilai, ubah, Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { contoh } }, textStyle = TextStyle(w.ink, 17.sp, fontFamily = HURUF, fontWeight = FontWeight(500)), cursorBrush = SolidColor(w.ink), singleLine = true,
+    BasicTextField(nilai, ubah, Modifier.fillMaxWidth().semantics { contentDescription = label.ifEmpty { contoh } }, textStyle = TextStyle(w.ink, 17.sp, fontFamily = HURUF, fontWeight = FontWeight(500)), cursorBrush = SolidColor(w.ink), singleLine = true, visualTransformation = if (samar) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(huruf, keyboardType = tipe, imeAction = if (selesai != null) ImeAction.Send else ImeAction.Done), keyboardActions = KeyboardActions(onSend = { selesai?.invoke() }),
         decorationBox = { f -> Bingkai { if (nilai.isEmpty()) T(contoh, ukuran = 17.sp, warna = w.abu); f() } })
 }
