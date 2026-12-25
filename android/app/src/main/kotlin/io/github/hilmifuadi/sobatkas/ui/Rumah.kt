@@ -78,9 +78,9 @@ fun Modifier.sorot(nama: String) = onGloballyPositioned { if (Hp.tur >= 0) SOROT
         PermintaanMasuk()
         Nav.toast?.let { t ->
             LaunchedEffect(t) { delay(6000); if (Nav.toast === t) Nav.toast = null }
-            Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 96.dp).fillMaxWidth().background(w.ink, RoundedCornerShape(10.dp)).padding(16.dp, 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
-                T(t.teks, Modifier.weight(1f).padding(vertical = 10.dp), warna = w.kertas)
-                t.urung?.let { u -> T("Urungkan", Modifier.clickable { u(); Nav.toast = null }.padding(12.dp), tebal = 800, warna = w.kertas) }
+            Row(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp, 0.dp, 16.dp, 96.dp).fillMaxWidth().background(w.pita, RoundedCornerShape(10.dp)).padding(16.dp, 6.dp).semantics { liveRegion = LiveRegionMode.Polite }, verticalAlignment = Alignment.CenterVertically) {
+                T(t.teks, Modifier.weight(1f).padding(vertical = 10.dp), warna = w.diPita)
+                t.urung?.let { u -> T("Urungkan", Modifier.clickable { u(); Nav.toast = null }.padding(12.dp), tebal = 800, warna = w.diPita) }
             }
         }
     }
@@ -98,11 +98,11 @@ fun Modifier.sorot(nama: String) = onGloballyPositioned { if (Hp.tur >= 0) SOROT
 fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambungan.PEMILIK_MATI -> "tidur"; b.tanya.isNotEmpty() -> "mikir"; b.sisaBagi(LocalDate.now()) != null -> "senang"; else -> "biasa" }
 
 @Composable private fun TabBawah(b: Buku) = Column(Modifier.background(w.kertas)) {
-    Box(Modifier.fillMaxWidth().height(2.dp).background(w.ink))
+    Box(Modifier.fillMaxWidth().height(w.tebal).background(w.garis))
     Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(6.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
         @Composable fun RowScope.tab(id: String, nama: String) = Box(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Tab) { Nav.tab = id }.sorot("tab-$id").semantics { selected = Nav.tab == id }, Alignment.Center) { T(nama, ukuran = 13.sp, tebal = if (Nav.tab == id) 800 else 600, warna = if (Nav.tab == id) w.ink else w.abu) }
         tab("utama", "Utama"); tab("catatan", "Catatan")
-        Box(Modifier.offset(y = (-14).dp).size(62.dp).clip(CircleShape).background(w.u).border(2.5.dp, w.ink, CircleShape).clickable(role = Role.Button) { Nav.lembar = "bicara" }.sorot("soka").semantics { contentDescription = "Bilang ke Soka" }, Alignment.Center) { Soka(rasa(b), 40.dp, HITAM) }
+        Box(Modifier.offset(y = (-14).dp).size(62.dp).clip(CircleShape).background(w.u).border(if (w.gelap) 4.dp else 2.5.dp, if (w.gelap) w.alas else w.ink, CircleShape).clickable(role = Role.Button) { Nav.lembar = "bicara" }.sorot("soka").semantics { contentDescription = "Bilang ke Soka" }, Alignment.Center) { Soka(rasa(b), 40.dp, HITAM) }
         tab("tagihan", "Tagihan"); tab("laporan", "Laporan")
     }
 }
@@ -116,15 +116,15 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     KartuKabar(a, b, v)
 
     val r = RoundedCornerShape(10.dp)
-    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(r).background(w.kertas).border(2.dp, w.ink, r)) {
+    Row(Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(r).background(if (w.gelap) w.dalam else w.kertas).border(w.tebal, w.garis, r)) {
         for ((id, nama) in listOf("amplop" to "Amplop", "kalender" to "Kalender")) { val ya = Hp.mode == id
-            Row(Modifier.weight(1f).heightIn(min = 48.dp).background(if (ya) w.ink else Color.Transparent).clickable(role = Role.Tab) { Hp.mode = id }.sorot(id).semantics { selected = ya }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Gambar(id, 20.dp, if (ya) w.kertas else w.ink); T(nama, tebal = 800, warna = if (ya) w.kertas else w.ink) }
+            Row(Modifier.weight(1f).heightIn(min = 48.dp).background(if (ya) w.pita else Color.Transparent).clickable(role = Role.Tab) { Hp.mode = id }.sorot(id).semantics { selected = ya }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Gambar(id, 20.dp, if (ya) w.diPita else w.ink); T(nama, tebal = 800, warna = if (ya) w.diPita else w.ink) }
         }
     }
     if (Hp.mode == "kalender") ModeKalender(b) else ModeAmplop(b)
 }
 
-@Composable private fun Info(e: String, s: String, klik: (() -> Unit)? = null) = Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).background(w.ink, RoundedCornerShape(10.dp)).then(if (klik != null) Modifier.clickable(onClick = klik) else Modifier).padding(12.dp, 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Soka(e, 44.dp, w.kertas); T(s, ukuran = 14.sp, warna = w.kertas) }
+@Composable private fun Info(e: String, s: String, klik: (() -> Unit)? = null) = Row(Modifier.fillMaxWidth().padding(bottom = 12.dp).background(w.pita, RoundedCornerShape(10.dp)).then(if (klik != null) Modifier.clickable(onClick = klik) else Modifier).padding(12.dp, 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Soka(e, 44.dp, w.diPita); T(s, ukuran = 14.sp, warna = w.diPita) }
 
 @Composable private fun KartuKabar(a: Utama, b: Buku, v: Int) {
     @Composable fun kartu(judul: String, isi: String, ya: String, klik: () -> Unit, tidak: String, tutup: () -> Unit) = Kartu { T(judul, tebal = 800); Kecil(isi); Pilihan { Pil(ya, true, klik); Pil(tidak, klik = tutup) } }
@@ -145,7 +145,7 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     if (Hp.pemilik) b.sisaBagi(LocalDate.now())?.let { (p, n) -> Kartu { T("${p.nama().replaceFirstChar(Char::uppercase)} sisa ${rupiah(n)}. Mau diapakan?", tebal = 800); Pilihan { Pil("Bagi sisanya", true) { Nav.lembar = "bagi" }; Pil("Biarkan") { Nav.kabar("Sisanya dibiarkan.", Gudang.simpan("rencana" to b.rencana.copy(selesai = b.rencana.selesai + p.kunci))) } } } }
 }
 
-@Composable private fun Kosong(s: String) = Column(Modifier.fillMaxWidth().background(w.kertas, RoundedCornerShape(10.dp)).border(2.dp, w.ink, RoundedCornerShape(10.dp)).padding(16.dp, 18.dp), horizontalAlignment = Alignment.CenterHorizontally) { Soka("senang", 88.dp); T(s, ukuran = 18.sp, tebal = 800); T("Screenshot bukti bayarnya, atau ketuk aku di bawah lalu ketik \"kopi 20 ribu\".", Modifier.padding(top = 4.dp), rata = TextAlign.Center) }
+@Composable private fun Kosong(s: String) = Column(Modifier.fillMaxWidth().background(w.kertas, RoundedCornerShape(10.dp)).border(w.tebal, w.garis, RoundedCornerShape(10.dp)).padding(16.dp, 18.dp), horizontalAlignment = Alignment.CenterHorizontally) { Soka("senang", 88.dp); T(s, ukuran = 18.sp, tebal = 800); T("Screenshot bukti bayarnya, atau ketuk aku di bawah lalu ketik \"kopi 20 ribu\".", Modifier.padding(top = 4.dp), rata = TextAlign.Center) }
 
 @Composable private fun ModeAmplop(b: Buku) {
     val hari = LocalDate.now(); val p = b.periode(hari); val pakai = b.belanja(p); val jatah = b.jatah(p)
@@ -160,7 +160,7 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     }
     Pertanyaan(b)
     if (b.tagihan.isNotEmpty()) { Judul("Tagihan berikutnya"); Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 16.dp), Arrangement.spacedBy(10.dp)) { b.tagihan.take(8).forEach { (id, t) -> val n = t.jatuh - hari.toEpochDay(); val r = RoundedCornerShape(8.dp)
-        Column(Modifier.width(144.dp).clip(r).background(w.muda).border(2.dp, w.ink, r).clickable { Nav.lembar = "bayar:$id" }.padding(12.dp, 10.dp)) { T(t.nama, tebal = 800, baris = 1); T(rupiah(t.nominal)); Kecil(if (n < 0) "Lewat ${-n} hari" else if (n == 0L) "Hari ini" else "$n hari lagi", warna = if (n < 0) w.merah else w.abu) } } } }
+        Column(Modifier.width(144.dp).clip(r).background(w.muda).border(w.tebal, w.garis, r).clickable { Nav.lembar = "bayar:$id" }.padding(12.dp, 10.dp)) { T(t.nama, tebal = 800, baris = 1); T(rupiah(t.nominal)); Kecil(if (n < 0) "Lewat ${-n} hari" else if (n == 0L) "Hari ini" else "$n hari lagi", warna = if (n < 0) w.merah else w.abu) } } } }
     if (b.tx.isEmpty()) Kosong("Amplopnya masih kosong") else { Judul("Terakhir dicatat"); b.tx.take(4).forEachIndexed { i, t -> if (i > 0) Garis(); BarisTx(b, t) } }
 }
 
@@ -174,13 +174,13 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
 
 @Composable private fun Amplop(m: Modifier, nama: String, jatah: Long?, pakai: Long, klik: () -> Unit) { val sisa = (jatah ?: 0) - pakai; val kosong = jatah == null; val x = w
     Box(m.height(138.dp).clickable(onClick = klik).semantics { contentDescription = if (kosong) "$nama, belum ada jatah" else if (sisa < 0) "$nama lewat ${rupiah(-sisa)}" else "$nama sisa ${rupiah(sisa)}" }) {
-        Canvas(Modifier.fillMaxSize()) { val sx = size.width / 160; val sy = size.height / 138; val g = 2.dp.toPx()
-            jalur("M2 46h156v90H2z", sx, sy, isi = HITAM, garis = x.ink, tebal = g)
+        Canvas(Modifier.fillMaxSize()) { val sx = size.width / 160; val sy = size.height / 138; val g = x.tebal.toPx(); val lipatan = if (x.gelap) x.abu.copy(alpha = .45f) else x.ink
+            jalur("M2 46h156v90H2z", sx, sy, isi = x.dalam, garis = x.isiGaris, tebal = g)
             if (!kosong && sisa > 0) { val y = 52 - (sisa.toFloat() / maxOf(1, jatah!!)).coerceIn(0f, 1f) * 46
-                for ((kx, d) in listOf(22 to 0, 14 to 5, 8 to 10)) { drawRoundRect(if (d == 5) x.kertas else x.muda, Offset(kx * sx, (y + d) * sy), Size((160 - 2 * kx) * sx, 80 * sy), CornerRadius(3 * sx)); drawRoundRect(x.ink, Offset(kx * sx, (y + d) * sy), Size((160 - 2 * kx) * sx, 80 * sy), CornerRadius(3 * sx), Stroke(g * .8f)) }
-                drawCircle(x.ink, 8 * sx, Offset(80 * sx, (y + 24) * sy), style = Stroke(g * .8f)) }
+                for ((kx, d) in listOf(22 to 0, 14 to 5, 8 to 10)) { drawRoundRect(if (x.gelap) { if (d == 5) x.lipat else x.garis } else if (d == 5) x.kertas else x.muda, Offset(kx * sx, (y + d) * sy), Size((160 - 2 * kx) * sx, 80 * sy), CornerRadius(3 * sx)); drawRoundRect(lipatan, Offset(kx * sx, (y + d) * sy), Size((160 - 2 * kx) * sx, 80 * sy), CornerRadius(3 * sx), Stroke(g * .8f)) }
+                drawCircle(lipatan, 8 * sx, Offset(80 * sx, (y + 24) * sy), style = Stroke(g * .8f)) }
             val depan = "M2 48L80 88L158 48V130q0 6-6 6H8q-6 0-6-6z"
-            jalur(depan, sx, sy, isi = if (kosong) x.kertas else x.isi, garis = x.ink, tebal = g)
+            jalur(depan, sx, sy, isi = if (kosong) x.kertas else x.isi, garis = if (kosong) x.garis else x.isiGaris, tebal = g)
         }
         if (!kosong && sisa < 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 36.dp, end = 6.dp).rotate(8f).background(w.kertas, RoundedCornerShape(4.dp)).border(2.dp, w.merah, RoundedCornerShape(4.dp)).padding(6.dp, 1.dp)) { T("Lewat", ukuran = 13.sp, tebal = 800, warna = w.merah) }
         Column(Modifier.align(Alignment.BottomStart).padding(12.dp, 0.dp, 10.dp, 9.dp)) { T(nama, ukuran = 14.sp, tebal = 600, baris = 1); if (kosong) T("Isi jatah", ukuran = 18.sp, tebal = 800) else Angka(sisa, 20) }
@@ -188,7 +188,7 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
 }
 @Composable private fun Kusut(m: Modifier, n: Long, klik: () -> Unit) { val x = w
     Box(m.height(138.dp).clickable(onClick = klik).semantics { contentDescription = "Belum dirinci ${rupiah(n)}" }) {
-        Canvas(Modifier.fillMaxSize()) { val sx = size.width / 160; val sy = size.height / 138; val g = 2.dp.toPx(); jalur("M10 30l24-10 30 8 34-12 28 10 24-4 6 44-8 30 4 32-40 6-36-4-40 6-28-8 4-36-6-30z", sx, sy, isi = x.kertas, garis = x.ink, tebal = g); jalur("M34 20l12 40-24 30M98 16l-8 46 40 24", sx, sy, garis = x.tipis, tebal = g) }
+        Canvas(Modifier.fillMaxSize()) { val sx = size.width / 160; val sy = size.height / 138; val g = x.tebal.toPx(); jalur("M10 30l24-10 30 8 34-12 28 10 24-4 6 44-8 30 4 32-40 6-36-4-40 6-28-8 4-36-6-30z", sx, sy, isi = x.kertas, garis = x.garis, tebal = g); jalur("M34 20l12 40-24 30M98 16l-8 46 40 24", sx, sy, garis = x.tipis, tebal = g) }
         Column(Modifier.align(Alignment.BottomStart).padding(24.dp, 0.dp, 8.dp, 18.dp)) { T("Belum dirinci", ukuran = 14.sp, tebal = 600); Angka(n, 20) }
     }
 }
@@ -207,8 +207,8 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     Pertanyaan(b)
     if (b.tx.isEmpty()) return Kosong("Hari pertama kita")
     val r = RoundedCornerShape(8.dp)
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 12.dp).clip(r).background(w.kertas).border(2.dp, w.ink, r)) {
-        listOf(Triple("Uang bebas", b.uangBebas, "akun"), Triple("Tabungan", b.rencana.tabungan, "akun"), Triple("Sisa anggaran", b.sisaAnggaran(p) ?: 0, "jatah")).forEachIndexed { i, (s, n, l) -> if (i > 0) Box(Modifier.width(2.dp).fillMaxHeight().background(w.ink)); Column(Modifier.weight(1f).clickable { Nav.lembar = l }.padding(7.dp, 9.dp)) { T(s, ukuran = 13.sp, baris = 1); Angka(n, 14) } }
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 12.dp).clip(r).background(w.kertas).border(w.tebal, w.garis, r)) {
+        listOf(Triple("Uang bebas", b.uangBebas, "akun"), Triple("Tabungan", b.rencana.tabungan, "akun"), Triple("Sisa anggaran", b.sisaAnggaran(p) ?: 0, "jatah")).forEachIndexed { i, (s, n, l) -> if (i > 0) Box(Modifier.width(w.tebal).fillMaxHeight().background(w.garis)); Column(Modifier.weight(1f).clickable { Nav.lembar = l }.padding(7.dp, 9.dp)) { T(s, ukuran = 13.sp, baris = 1); Angka(n, 14) } }
     }
     Kartu { val n = per[pilih] ?: 0; T(pilih.sebut(hari) + if (n != 0L) ", ${rupiah(n)}" else "", ukuran = 16.sp, tebal = 800)
         val tag = jatuh[pilih].orEmpty(); val tx = b.tx.filter { it.isi.waktu.tanggal() == pilih }
@@ -222,10 +222,10 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     Box(m.height(48.dp).zIndex(if (soka != null) 2f else 0f)) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)).background(if (nanti) Color.Transparent else x.kertas).clickable(onClick = klik).drawBehind {
             if (n > 0) { val t = size.height * sqrt(minOf(1f, n.toFloat() / maks)).coerceAtLeast(.12f); drawRect(x.isi, Offset(0f, size.height - t), Size(size.width, t)) }
-            val g = if (dipilih) 4.dp.toPx() else 2.dp.toPx()
-            drawRoundRect(if (nanti && !dipilih) x.abu else x.ink, Offset(g / 2, g / 2), Size(size.width - g, size.height - g), CornerRadius(5.dp.toPx()), Stroke(g, pathEffect = if (nanti) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null))
+            val g = x.tebal.toPx() * if (dipilih) 2 else 1
+            drawRoundRect(if (dipilih) x.aksi else if (nanti && !x.gelap) x.abu else x.garis, Offset(g / 2, g / 2), Size(size.width - g, size.height - g), CornerRadius(5.dp.toPx()), Stroke(g, pathEffect = if (nanti) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null))
         }.semantics { selected = dipilih; contentDescription = "${d.sebut()}, ${if (n > 0) "belanja ${rupiah(n)}" else tagihan?.let { "tagihan $it" } ?: "tidak ada belanja"}" }) { T("${d.dayOfMonth}", Modifier.padding(5.dp, 2.dp).clearAndSetSemantics {}, 14.sp, 600) }
-        if (tagihan != null) Box(Modifier.align(Alignment.BottomEnd).background(w.ink, RoundedCornerShape(4.dp)).padding(3.dp, 0.dp)) { T("Rp", Modifier.clearAndSetSemantics {}, 11.sp, 800, w.kertas) }
+        if (tagihan != null) Box(Modifier.align(Alignment.BottomEnd).background(w.pita, RoundedCornerShape(4.dp)).padding(3.dp, 0.dp)) { T("Rp", Modifier.clearAndSetSemantics {}, 11.sp, 800, w.diPita) }
         if (soka != null) Box(Modifier.align(Alignment.TopEnd).offset(4.dp, (-24).dp)) { Soka(soka, 36.dp) }
     }
 }
@@ -235,32 +235,32 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     val hari = LocalDate.now(); var cari by remember { mutableStateOf("") }; var bukaCari by remember { mutableStateOf(false) }
     val daftar = remember(b, cari) { (b.tanya + b.tx).filter { cari.isBlank() || it.isi.nama.contains(cari.trim(), true) || Antrean.rincian(it.isi).contains(cari.trim(), true) || it.isi.nominal.toString().contains(cari.filter(Char::isDigit).ifEmpty { "x" }) } }
     val per = remember(daftar) { daftar.groupBy { it.isi.waktu.tanggal() }.toSortedMap(compareByDescending { it }).toList() }
-    val p = b.periode(hari); val total = b.belanja(p).values.sum(); val e = rasa(b); val u = w.u; val garis = w.ink
+    val p = b.periode(hari); val total = b.belanja(p).values.sum(); val e = rasa(b); val u = w.u; val garis = w.garis; val kontur = w.kontur; val struk = w.struk
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(38.dp, 12.dp, 38.dp, 40.dp)) {
         item { val topi = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp); Box(Modifier.fillMaxWidth().height(30.dp).background(u, topi).border(2.5.dp, garis, topi)) }
-        item { Column(Modifier.kertas(garis)) {
+        item { Column(Modifier.kertas(garis, struk)) {
             Canvas(Modifier.fillMaxWidth().height(100.dp).padding(top = 12.dp)) { val s = size.height / 44; val dx = (size.width - 64 * s) / 2 - 28 * s
                 drawContext.transform.translate(dx, -24 * s); mataSoka(e, s); pipiSoka(s, u, 35, 85); drawContext.transform.translate(-dx, 24 * s)
                 val t = 3.dp.toPx(); val lt = 40.dp.toPx()
-                for (k in listOf(-1, 1)) { val x0 = if (k < 0) 0f else size.width; val naik = if (e == "senang") -1 else 1; val q = androidx.compose.ui.graphics.Path().apply { moveTo(x0, lt); quadraticTo(x0 + k * 24.dp.toPx(), lt + naik * 6.dp.toPx(), x0 + k * 20.dp.toPx(), lt + naik * 38.dp.toPx()) }; drawPath(q, garis, style = Stroke(t, cap = androidx.compose.ui.graphics.StrokeCap.Round)) } }
+                for (k in listOf(-1, 1)) { val x0 = if (k < 0) 0f else size.width; val naik = if (e == "senang") -1 else 1; val q = androidx.compose.ui.graphics.Path().apply { moveTo(x0, lt); quadraticTo(x0 + k * 24.dp.toPx(), lt + naik * 6.dp.toPx(), x0 + k * 20.dp.toPx(), lt + naik * 38.dp.toPx()) }; drawPath(q, kontur, style = Stroke(t, cap = androidx.compose.ui.graphics.StrokeCap.Round)) } }
             T("Belanja ${p.nama()}", Modifier.fillMaxWidth(), warna = HITAM, rata = TextAlign.Center); Angka(total, 36, HITAM, Modifier.align(Alignment.CenterHorizontally))
             Kecil("${daftar.size} catatan", Modifier.fillMaxWidth().wrapContentWidth(), HITAM)
             Row(Modifier.fillMaxWidth(), Arrangement.Center) { T(if (bukaCari) "Tutup pencarian" else "Cari", Modifier.clickable { bukaCari = !bukaCari; cari = "" }.padding(12.dp), 14.sp, 800, HITAM); T("Tulis sendiri", Modifier.clickable { Nav.lembar = "tx:baru" }.padding(12.dp), 14.sp, 800, HITAM) }
         } }
-        if (bukaCari) item { Box(Modifier.kertas(garis).padding(horizontal = 14.dp)) { Isian("", cari, { cari = it }, contoh = "Nama, kategori, atau nominal") } }
-        if (daftar.isEmpty()) item { Column(Modifier.kertas(garis).padding(16.dp)) { Sobek("Hari ini", ""); T(if (cari.isEmpty()) "Badanku masih pendek. Screenshot bukti bayarmu, atau ketuk aku di bawah lalu ketik \"kopi 20 ribu\". Nanti kucetak di sini." else "Nggak ketemu.", Modifier.padding(top = 10.dp), warna = HITAM) } }
+        if (bukaCari) item { Box(Modifier.kertas(garis, struk).padding(horizontal = 14.dp)) { Isian("", cari, { cari = it }, contoh = "Nama, kategori, atau nominal") } }
+        if (daftar.isEmpty()) item { Column(Modifier.kertas(garis, struk).padding(16.dp)) { Sobek("Hari ini", ""); T(if (cari.isEmpty()) "Badanku masih pendek. Screenshot bukti bayarmu, atau ketuk aku di bawah lalu ketik \"kopi 20 ribu\". Nanti kucetak di sini." else "Nggak ketemu.", Modifier.padding(top = 10.dp), warna = HITAM) } }
         per.forEach { (d, l) ->
-            item("h$d") { Column(Modifier.kertas(garis).padding(horizontal = 16.dp)) { val n = l.filter { it.isi.tanya == null }.sumOf { x -> x.isi.belanja().sumOf { it.nominal } }; Sobek(d.sebut(hari), if (n != 0L) rupiah(n) else "") } }
-            items(l, { it.id }) { x -> Box(Modifier.kertas(garis).padding(horizontal = 16.dp)) { Column { if (x !== l[0]) Garis(Color(0xFFCFD3DA)); BarisTx(b, x, true); if (x.isi.tanya != null) Kecil("Menunggu jawabanmu, belum dihitung", Modifier.padding(bottom = 6.dp), Color(0xFFB3001E)) } } }
+            item("h$d") { Column(Modifier.kertas(garis, struk).padding(horizontal = 16.dp)) { val n = l.filter { it.isi.tanya == null }.sumOf { x -> x.isi.belanja().sumOf { it.nominal } }; Sobek(d.sebut(hari), if (n != 0L) rupiah(n) else "") } }
+            items(l, { it.id }) { x -> Box(Modifier.kertas(garis, struk).padding(horizontal = 16.dp)) { Column { if (x !== l[0]) Garis(Color(0xFFCFD3DA)); BarisTx(b, x, true); if (x.isi.tanya != null) Kecil("Menunggu jawabanmu, belum dihitung", Modifier.padding(bottom = 6.dp), Color(0xFFB3001E)) } } }
         }
         item { Canvas(Modifier.fillMaxWidth().height(60.dp)) { val n = 10; val lb = size.width / n; val t = 14.dp.toPx(); val g = 2.5.dp.toPx()
             val q = androidx.compose.ui.graphics.Path().apply { moveTo(g / 2, 0f); for (i in 0 until n) { lineTo(lb * i + lb / 2, t); lineTo(lb * (i + 1) - if (i == n - 1) g / 2 else 0f, 0f) } }
-            drawPath(q, Color.White); drawPath(q, garis, style = Stroke(g, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            val c = size.width / 2; for (k in listOf(-1, 1)) { val x = c + k * 18.dp.toPx(); drawLine(garis, Offset(x, t), Offset(x, 48.dp.toPx()), g * 1.3f); drawLine(garis, Offset(x, 48.dp.toPx()), Offset(x + k * 14.dp.toPx(), 48.dp.toPx()), g * 1.3f) } } }
+            drawPath(q, struk); drawPath(q, garis, style = Stroke(g, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            val c = size.width / 2; for (k in listOf(-1, 1)) { val x = c + k * 18.dp.toPx(); drawLine(kontur, Offset(x, t), Offset(x, 48.dp.toPx()), g * 1.3f); drawLine(kontur, Offset(x, 48.dp.toPx()), Offset(x + k * 14.dp.toPx(), 48.dp.toPx()), g * 1.3f) } } }
     }
 }
-/** Selembar kertas putih dengan garis di kiri dan kanan; kertas struk tetap putih di tema gelap. */
-private fun Modifier.kertas(garis: Color) = fillMaxWidth().background(Color.White).drawBehind { val g = 2.5.dp.toPx(); drawLine(garis, Offset(g / 2, 0f), Offset(g / 2, size.height), g); drawLine(garis, Offset(size.width - g / 2, 0f), Offset(size.width - g / 2, size.height), g) }
+/** Selembar kertas dengan garis di kiri dan kanan; kertas struk tetap terang di tema gelap, hanya diredupkan sedikit. */
+private fun Modifier.kertas(garis: Color, struk: Color) = fillMaxWidth().background(struk).drawBehind { val g = 2.5.dp.toPx(); drawLine(garis, Offset(g / 2, 0f), Offset(g / 2, size.height), g); drawLine(garis, Offset(size.width - g / 2, 0f), Offset(size.width - g / 2, size.height), g) }
 @Composable private fun Sobek(a: String, n: String) = Row(Modifier.fillMaxWidth().drawBehind { drawLine(HITAM, Offset(-16.dp.toPx(), 12.dp.toPx()), Offset(size.width + 16.dp.toPx(), 12.dp.toPx()), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 12f))) }.padding(top = 20.dp, bottom = 2.dp)) { T(a, Modifier.weight(1f), 14.sp, 800, HITAM); T(n, ukuran = 14.sp, tebal = 800, warna = HITAM) }
 
 // ---------- Permintaan yang harus dijawab pemilik sekarang
@@ -296,7 +296,7 @@ private class Langkah(val sorot: String, val judul: String, val isi: String)
     val r = SOROT[x.sorot] ?: return
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) { drawRect(HITAM.copy(alpha = .62f)); val g = 6.dp.toPx(); drawRoundRect(Color.Black, Offset(r.left - g, r.top - g), Size(r.width + 2 * g, r.height + 2 * g), CornerRadius(14.dp.toPx()), blendMode = BlendMode.Clear) }
-        Column(Modifier.align(Alignment.Center).padding(20.dp).fillMaxWidth().background(w.kertas, RoundedCornerShape(14.dp)).border(2.5.dp, w.ink, RoundedCornerShape(14.dp)).padding(16.dp)) {
+        Column(Modifier.align(Alignment.Center).padding(20.dp).fillMaxWidth().background(w.kertas, RoundedCornerShape(14.dp)).border(if (w.gelap) 1.dp else 2.5.dp, w.garis, RoundedCornerShape(14.dp)).padding(16.dp)) {
             Row(Modifier, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Soka("senang", 62.dp); Column { T(x.judul, ukuran = 19.sp, tebal = 800); T(x.isi) } }
             Kecil("${i + 1} dari ${l.size}", Modifier.padding(top = 6.dp)); Tombol(if (i == l.size - 1) "Selesai" else "Lanjut", klik = ::lanjut); Tombol("Lewati tur", utama = false) { Hp.tur = -1 }
         }

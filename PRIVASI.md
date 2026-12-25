@@ -1,6 +1,6 @@
 # Kebijakan privasi SobatKas
 
-Berlaku mulai 25 Desember 2026, untuk versi uji 0.1.2. Belum ditinjau konsultan hukum.
+Berlaku mulai 25 Desember 2026, untuk versi uji 0.1.3. Belum ditinjau konsultan hukum.
 
 ## Tujuh janji
 

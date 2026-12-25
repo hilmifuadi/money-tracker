@@ -63,16 +63,28 @@ import androidx.compose.ui.unit.sp
 import io.github.hilmifuadi.sobatkas.R
 import io.github.hilmifuadi.sobatkas.inti.rupiah
 
-class Warna(val nama: String, u: Long, muda: Long, ink: Long, abu: Long, kertas: Long, alas: Long, isi: Long, tipis: Long, merah: Long, hijau: Long, val gelap: Boolean) {
+class Warna(val nama: String, u: Long, muda: Long, ink: Long, abu: Long, kertas: Long, alas: Long, isi: Long, tipis: Long, merah: Long, hijau: Long, val gelap: Boolean,
+    garis: Long = ink, isiGaris: Long = ink, lipat: Long = muda, dalam: Long = 0xFF0B0E14, struk: Long = 0xFFFFFFFF) {
     val u = Color(u); val muda = Color(muda); val ink = Color(ink); val abu = Color(abu); val kertas = Color(kertas); val alas = Color(alas)
     val isi = Color(isi); val tipis = Color(tipis); val merah = Color(merah); val hijau = Color(hijau)
+    /** Tema terang bergaris tebal; tema gelap membedakan lapisan dengan terangnya, jadi garisnya tipis dan samar. */
+    val garis = Color(garis); val tebal = if (gelap) 1.dp else 2.dp
+    val isiGaris = Color(isiGaris); val lipat = Color(lipat); val dalam = Color(dalam); val struk = Color(struk)
+    /** Tombol utama dan pilihan aktif. */
+    val aksi = if (gelap) this.u else this.ink; val diAksi = if (gelap) this.dalam else this.kertas
+    /** Pita kabar dan tab aktif. */
+    val pita = if (gelap) this.lipat else this.ink; val diPita = if (gelap) this.ink else this.kertas
+    val pil = if (gelap) this.tipis else this.kertas; val lubang = if (gelap) this.alas else this.kertas
+    /** Tangan dan kaki Soka. */
+    val kontur = if (gelap) this.abu else this.ink
 }
 private fun terang(nama: String, u: Long, muda: Long) = Warna(nama, u, muda, 0xFF0B0E14, 0xFF565B66, 0xFFFFFFFF, muda, u, 0xFFCFD3DA, 0xFFB3001E, 0xFF0A6B3D, false)
+private fun gelap(nama: String, u: Long, ink: Long, abu: Long, kertas: Long, alas: Long, isi: Long, tipis: Long, merah: Long, hijau: Long, garis: Long, isiGaris: Long, lipat: Long, dalam: Long, struk: Long) = Warna(nama, u, lipat, ink, abu, kertas, alas, isi, tipis, merah, hijau, true, garis, isiGaris, lipat, dalam, struk)
 val WARNA = linkedMapOf(
     "kuning" to terang("Kuning", 0xFFFFD23F, 0xFFFFF3C4), "pink" to terang("Pink stabilo", 0xFFFF86BB, 0xFFFFE3EF), "toska" to terang("Toska", 0xFF3FD9C4, 0xFFD6F8F2),
-    "baja" to Warna("Baja", 0xFFD9947C, 0xFF4C566A, 0xFFECEFF4, 0xFFC9D1DE, 0xFF3B4252, 0xFF2E3440, 0xFF4A6890, 0xFF68748C, 0xFFFFB3B8, 0xFFB5D6A0, true),
-    "hutan" to Warna("Hutan", 0xFFDBBC7F, 0xFF4A565C, 0xFFF3EAD3, 0xFFCBC6B0, 0xFF38444A, 0xFF2D353B, 0xFF4F6B4C, 0xFF66747A, 0xFFFFAAA8, 0xFFB9D695, true),
-    "kopi" to Warna("Kopi", 0xFFFABD2F, 0xFF544C47, 0xFFFBF1C7, 0xFFD9C9A6, 0xFF403B38, 0xFF32302F, 0xFF8A4A1E, 0xFF75695F, 0xFFFFA79A, 0xFFC9D35C, true))
+    "baja" to gelap("Baja", 0xFF6CA6E8, 0xFFDDE3EA, 0xFF9DA7B3, 0xFF282E37, 0xFF1F242B, 0xFF2E4562, 0xFF353C47, 0xFFF2928C, 0xFF82C890, garis = 0xFF414955, isiGaris = 0xFF48658A, lipat = 0xFF37414E, dalam = 0xFF161A20, struk = 0xFFE4E8ED),
+    "hutan" to gelap("Hutan", 0xFF5FCB86, 0xFFE1E6E1, 0xFF9FAAA1, 0xFF272C29, 0xFF1E2220, 0xFF2B4838, 0xFF333935, 0xFFF2928C, 0xFF7FD09B, garis = 0xFF3F4742, isiGaris = 0xFF466B55, lipat = 0xFF37403A, dalam = 0xFF141816, struk = 0xFFE5EAE4),
+    "kopi" to gelap("Kopi", 0xFFD97757, 0xFFEEEBE2, 0xFFABA79C, 0xFF30302E, 0xFF262624, 0xFF57382C, 0xFF3E3D39, 0xFFF5A09A, 0xFFA3C78F, garis = 0xFF4B4945, isiGaris = 0xFF80523F, lipat = 0xFF46423C, dalam = 0xFF1A1918, struk = 0xFFEEEAE0))
 val HITAM = Color(0xFF0B0E14)
 val LocalW = staticCompositionLocalOf { WARNA.getValue("kuning") }
 val w: Warna @Composable @ReadOnlyComposable get() = LocalW.current
@@ -81,7 +93,7 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
 
 @Composable fun Tema(nama: String, isi: @Composable () -> Unit) {
     val x = WARNA[nama] ?: WARNA.getValue("kuning")
-    CompositionLocalProvider(LocalW provides x) { MaterialTheme(lightColorScheme(primary = x.ink, onPrimary = x.kertas, surface = x.kertas, onSurface = x.ink), content = isi) }
+    CompositionLocalProvider(LocalW provides x) { MaterialTheme(lightColorScheme(primary = x.aksi, onPrimary = x.diAksi, surface = x.kertas, onSurface = x.ink), content = isi) }
 }
 
 @Composable fun T(s: String, m: Modifier = Modifier, ukuran: TextUnit = 15.sp, tebal: Int = 400, warna: Color = w.ink, rata: TextAlign? = null, baris: Int = Int.MAX_VALUE) =
@@ -94,14 +106,14 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
 
 @Composable fun Tombol(s: String, m: Modifier = Modifier, utama: Boolean = true, aktif: Boolean = true, klik: () -> Unit) {
     val r = RoundedCornerShape(8.dp)
-    Box(m.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp).clip(r).background(if (!utama) Color.Transparent else if (aktif) w.ink else w.tipis).border(2.dp, if (aktif) w.ink else w.tipis, r).clickable(aktif, role = Role.Button, onClick = klik).padding(14.dp, 10.dp), Alignment.Center) { T(s, ukuran = 16.sp, tebal = 800, warna = if (!aktif) w.abu else if (utama) w.kertas else w.ink, rata = TextAlign.Center) }
+    Box(m.fillMaxWidth().padding(top = 8.dp).heightIn(min = 52.dp).clip(r).background(if (!utama) Color.Transparent else if (aktif) w.aksi else w.tipis).border(w.tebal, if (!aktif) w.tipis else if (utama) w.aksi else w.garis, r).clickable(aktif, role = Role.Button, onClick = klik).padding(14.dp, 10.dp), Alignment.Center) { T(s, ukuran = 16.sp, tebal = 800, warna = if (!aktif) w.abu else if (utama) w.diAksi else w.ink, rata = TextAlign.Center) }
 }
 @Composable fun Pil(s: String, dipilih: Boolean = false, klik: () -> Unit) {
     val r = RoundedCornerShape(6.dp)
-    Box(Modifier.heightIn(min = 44.dp).clip(r).background(if (dipilih) w.ink else w.kertas).border(2.dp, w.ink, r).clickable(role = Role.Button, onClick = klik).semantics { selected = dipilih }.padding(12.dp, 9.dp), Alignment.Center) { T(s, tebal = 600, warna = if (dipilih) w.kertas else w.ink) }
+    Box(Modifier.heightIn(min = 44.dp).clip(r).background(if (dipilih) w.aksi else w.pil).border(w.tebal, if (dipilih) w.aksi else w.garis, r).clickable(role = Role.Button, onClick = klik).semantics { selected = dipilih }.padding(12.dp, 9.dp), Alignment.Center) { T(s, tebal = 600, warna = if (dipilih) w.diAksi else w.ink) }
 }
 @Composable fun Pilihan(m: Modifier = Modifier, isi: @Composable () -> Unit) = FlowRow(m.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(6.dp), Arrangement.spacedBy(6.dp)) { isi() }
-@Composable fun Kartu(m: Modifier = Modifier, warna: Color = w.kertas, isi: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().padding(bottom = 10.dp).background(warna, RoundedCornerShape(10.dp)).border(2.dp, w.ink, RoundedCornerShape(10.dp)).padding(14.dp, 12.dp), content = isi)
+@Composable fun Kartu(m: Modifier = Modifier, warna: Color = w.kertas, isi: @Composable ColumnScope.() -> Unit) = Column(m.fillMaxWidth().padding(bottom = 10.dp).background(warna, RoundedCornerShape(10.dp)).border(w.tebal, w.garis, RoundedCornerShape(10.dp)).padding(14.dp, 12.dp), content = isi)
 @Composable fun Garis(warna: Color = w.tipis) = Box(Modifier.fillMaxWidth().height(1.dp).background(warna))
 
 @Composable fun Baris(kiri: String, kanan: String = "", kecil: String = "", warnaKanan: Color = w.ink, klik: (() -> Unit)? = null) =
@@ -111,7 +123,7 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
     }
 @Composable fun Saklar(s: String, kecil: String, nyala: Boolean, ubah: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clickable(role = Role.Switch) { ubah(!nyala) }.padding(vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Column(Modifier.weight(1f)) { T(s, tebal = 500); if (kecil.isNotEmpty()) Kecil(kecil) }
-    Switch(nyala, null, colors = SwitchDefaults.colors(checkedThumbColor = w.kertas, checkedTrackColor = w.ink, uncheckedThumbColor = w.ink, uncheckedTrackColor = w.kertas, uncheckedBorderColor = w.ink))
+    Switch(nyala, null, colors = SwitchDefaults.colors(checkedThumbColor = w.diAksi, checkedTrackColor = w.aksi, uncheckedThumbColor = w.ink, uncheckedTrackColor = w.kertas, uncheckedBorderColor = w.ink))
 }
 
 @Composable fun Isian(label: String, nilai: String, ubah: (String) -> Unit, m: Modifier = Modifier, contoh: String = "", tipe: KeyboardType = KeyboardType.Text, huruf: KeyboardCapitalization = KeyboardCapitalization.Sentences, samar: Boolean = false, selesai: (() -> Unit)? = null) = Column(m.padding(vertical = 6.dp)) {
@@ -120,7 +132,7 @@ private val HURUF = FontFamily(listOf(400, 500, 600, 800).map { Font(R.font.arch
         keyboardOptions = KeyboardOptions(huruf, keyboardType = tipe, imeAction = if (selesai != null) ImeAction.Send else ImeAction.Done), keyboardActions = KeyboardActions(onSend = { selesai?.invoke() }),
         decorationBox = { f -> Bingkai { if (nilai.isEmpty()) T(contoh, ukuran = 17.sp, warna = w.abu); f() } })
 }
-@Composable private fun Bingkai(isi: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(w.kertas, RoundedCornerShape(8.dp)).border(2.dp, w.ink, RoundedCornerShape(8.dp)).padding(14.dp, 12.dp), Alignment.CenterStart, content = isi)
+@Composable private fun Bingkai(isi: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(w.lubang, RoundedCornerShape(8.dp)).border(w.tebal, w.garis, RoundedCornerShape(8.dp)).padding(14.dp, 12.dp), Alignment.CenterStart, content = isi)
 
 /** Isian rupiah: titik ribuan muncul sendiri. */
 @Composable fun IsianUang(label: String, nilai: Long?, ubah: (Long?) -> Unit, m: Modifier = Modifier) = Column(m.padding(vertical = 6.dp)) {
@@ -174,12 +186,12 @@ fun DrawScope.mataSoka(e: String, s: Float) {
 }
 fun DrawScope.pipiSoka(s: Float, u: Color, x1: Int = 38, x2: Int = 82) = jalur(lingkar(x1, 60, 4.5f) + lingkar(x2, 60, 4.5f), s, isi = u)
 
-@Composable fun Soka(e: String = "biasa", lebar: Dp = 58.dp, garis: Color = w.ink) { val u = w.u
+@Composable fun Soka(e: String = "biasa", lebar: Dp = 58.dp, garis: Color = w.kontur) { val u = w.u; val struk = w.struk
     Canvas(Modifier.size(lebar, lebar * 1.083f)) { val s = size.width / 120; val g = 4 * s
         jalur("M48 104v18h-9M72 104v18h9", s, garis = garis, tebal = g); jalur(TANGAN[e] ?: TANGAN.getValue("biasa"), s, garis = garis, tebal = g)
-        jalur(BADAN, s, isi = Color.White, garis = HITAM, tebal = g); jalur("M30 14q0-8 8-8h52v15H30z", s, isi = u, garis = HITAM, tebal = g)
+        jalur(BADAN, s, isi = struk, garis = HITAM, tebal = g); jalur("M30 14q0-8 8-8h52v15H30z", s, isi = u, garis = HITAM, tebal = g)
         mataSoka(e, s); pipiSoka(s, u); jalur("M42 74h20M42 85h14M72 74h6M68 85h10", s, garis = Color(0xFF8B919B), tebal = g)
         if (e == "tidur") jalur("M97 22h9l-9 10h9M110 8h7l-7 8h7", s, garis = garis, tebal = 3 * s)
     }
 }
-val TEPI: BorderStroke @Composable get() = BorderStroke(2.dp, w.ink)
+val TEPI: BorderStroke @Composable get() = BorderStroke(w.tebal, w.garis)

@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.ui.graphics.luminance
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -86,6 +87,12 @@ class LayarTest {
         potret("a8-kosong"); ikon("Bilang ke Soka"); ketik("kopi 20 ribu"); ikon("Kirim"); ada(By.textContains("Tercatat Rp20.000"), "tercatat"); potret("a9-tercatat")
         assertEquals(20_000L, Gudang.buku.value.tx.single().isi.nominal); assertEquals(-20_000L, Gudang.buku.value.saldo["akun:tunai"])
         ketuk("Urungkan"); tunggu("urung") { Gudang.buku.value.tx.isEmpty() }
+    }
+
+    @Test fun a_warnaTerbaca() {
+        fun beda(a: androidx.compose.ui.graphics.Color, b: androidx.compose.ui.graphics.Color): Float { val (x, y) = listOf(a.luminance(), b.luminance()).sortedDescending(); return (x + .05f) / (y + .05f) }
+        for (x in WARNA.values) for ((s, a, b) in listOf(Triple("tulisan di latar", x.ink, x.alas), Triple("tulisan di kartu", x.ink, x.kertas), Triple("tulisan kecil", x.abu, x.alas), Triple("tulisan kecil di kartu", x.abu, x.kertas), Triple("amplop", x.ink, x.isi), Triple("tombol", x.diAksi, x.aksi), Triple("pita", x.diPita, x.pita), Triple("pilihan", x.ink, x.pil), Triple("merah", x.merah, x.kertas), Triple("hijau", x.hijau, x.alas)))
+            assertTrue("${x.nama}, $s: ${beda(a, b)}", beda(a, b) >= 4.5f)
     }
 
     @Test fun b_semuaLayar() {

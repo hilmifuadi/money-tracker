@@ -63,8 +63,8 @@ import java.time.LocalDate
 }
 
 @Composable fun PilihTema(v: Int) = WARNA.toList().chunked(2).forEach { r -> Row(Modifier.padding(bottom = 10.dp), Arrangement.spacedBy(10.dp)) { r.forEach { (id, x) -> val ya = v >= 0 && Hp.tema == id
-    Row(Modifier.weight(1f).heightIn(min = 58.dp).clip(RoundedCornerShape(10.dp)).border(if (ya) 4.dp else 2.dp, w.ink, RoundedCornerShape(10.dp)).clickable { Hp.tema = id }.padding(10.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        Box(Modifier.size(34.dp).clip(CircleShape).background(if (x.gelap) Brush.horizontalGradient(0f to x.alas, .34f to x.alas, .341f to x.isi, .67f to x.isi, .671f to x.u, 1f to x.u) else Brush.horizontalGradient(listOf(x.u, x.u))).border(2.dp, w.ink, CircleShape)); T(x.nama, tebal = if (ya) 800 else 600) } } } }
+    Row(Modifier.weight(1f).heightIn(min = 58.dp).clip(RoundedCornerShape(10.dp)).border(if (ya) w.tebal * 2 else w.tebal, if (ya) w.aksi else w.garis, RoundedCornerShape(10.dp)).clickable { Hp.tema = id }.padding(10.dp, 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        Box(Modifier.size(34.dp).clip(CircleShape).background(if (x.gelap) Brush.horizontalGradient(0f to x.alas, .34f to x.alas, .341f to x.isi, .67f to x.isi, .671f to x.u, 1f to x.u) else Brush.horizontalGradient(listOf(x.u, x.u))).border(w.tebal, w.garis, CircleShape)); T(x.nama, tebal = if (ya) 800 else 600) } } } }
 
 @Composable fun BatangJatah(b: Buku, p: Periode) {
     val pakai = b.belanja(p); val total = b.anggaran(p)
@@ -73,7 +73,7 @@ import java.time.LocalDate
 }
 @Composable fun Batang(kiri: String, kanan: String, bagian: Float, lewat: Boolean = false, klik: (() -> Unit)? = null) = Column(Modifier.fillMaxWidth().then(if (klik != null) Modifier.clickable(onClick = klik) else Modifier).padding(vertical = 8.dp)) {
     Row { T(kiri, Modifier.weight(1f), tebal = 500); T(kanan, tebal = 600, warna = if (lewat) w.merah else w.ink) }
-    Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).border(2.dp, w.ink, RoundedCornerShape(4.dp))) { Box(Modifier.fillMaxHeight().fillMaxWidth(bagian.coerceIn(0f, 1f)).background(if (lewat) w.merah else w.isi).border(2.dp, w.ink, RoundedCornerShape(4.dp))) }
+    Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(14.dp).clip(RoundedCornerShape(4.dp)).border(w.tebal, w.garis, RoundedCornerShape(4.dp))) { Box(Modifier.fillMaxHeight().fillMaxWidth(bagian.coerceIn(0f, 1f)).background(if (lewat) w.merah else w.u).border(w.tebal, w.garis, RoundedCornerShape(4.dp))) }
 }
 
 // ---------- Bilang ke Soka
@@ -96,7 +96,7 @@ import java.time.LocalDate
         else obrolan.filter { it.siapa == Hp.saya }.takeLast(4).forEach { x -> T((if (x.soka) "Soka: " else "Kamu: ") + x.teks, Modifier.padding(vertical = 2.dp), 14.sp, warna = w.abu, baris = 3) }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Isian("", s, { s = it }, Modifier.weight(1f), "Bilang ke Soka", selesai = ::kirim)
-            Box(Modifier.padding(start = 8.dp).size(52.dp).clip(CircleShape).background(w.u).border(2.dp, w.ink, CircleShape).clickable(onClick = ::kirim).semantics { contentDescription = "Kirim" }, Alignment.Center) { Gambar("kirim", 22.dp, HITAM) }
+            Box(Modifier.padding(start = 8.dp).size(52.dp).clip(CircleShape).background(w.u).border(w.tebal, w.garis, CircleShape).clickable(onClick = ::kirim).semantics { contentDescription = "Kirim" }, Alignment.Center) { Gambar("kirim", 22.dp, HITAM) }
         }
         Pilihan { Pil("Foto struk") { foto = runCatching { a.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, android.content.ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, "sobatkas-${System.currentTimeMillis()}.jpg"); put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg") }) }.getOrNull(); foto?.let { u2 -> runCatching { kamera.launch(u2) }.onFailure { Nav.kabar("Kameranya nggak bisa dibuka.") } } }; Pil("Dari galeri") { galeri.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }; Pil("Tulis sendiri") { Nav.lembar = "tx:baru" } }
     }
@@ -120,7 +120,7 @@ import java.time.LocalDate
             if (t.bagian.size > 1) t.bagian.forEach { Baris(b.namaKategori(it.kategori), rupiah(it.nominal)) } else Baris("Kategori", when (t.jenis) { Jenis.PINDAH -> "Transfer"; Jenis.MASUK -> "Pemasukan"; Jenis.SESUAI -> "Penyesuaian"; Jenis.KEMBALI -> "Uang kembali, " + b.namaKategori(t.bagian.firstOrNull()?.kategori ?: KAT_LAIN); else -> b.namaKategori(t.bagian.firstOrNull()?.kategori ?: KAT_LAIN) })
             Garis(); Baris("Akun", if (t.jenis == Jenis.PINDAH) "${b.namaAkun(t.akun)} ke ${b.namaAkun(t.ke)}" else b.namaAkun(t.akun), if (t.lama) "Catatan lama, tidak mengubah saldo" else ""); Garis(); Baris("Waktu", "${t.waktu.tanggal().sebut()}, ${jam(t.waktu)}"); Garis(); Baris("Dicatat oleh", Gudang.namaOrang(t.siapa))
             if (t.ref.isNotEmpty()) { Garis(); Baris("Nomor referensi", t.ref) }
-            t.gambar?.let { g -> val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) { value = withContext(Dispatchers.IO) { Gudang.gambar(g)?.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.asImageBitmap() } } }; bmp?.let { Image(it, "Gambar bukti", Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(max = 420.dp).border(2.dp, w.ink)) } }
+            t.gambar?.let { g -> val bmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) { value = withContext(Dispatchers.IO) { Gudang.gambar(g)?.let { d -> BitmapFactory.decodeByteArray(d, 0, d.size)?.asImageBitmap() } } }; bmp?.let { Image(it, "Gambar bukti", Modifier.fillMaxWidth().padding(vertical = 10.dp).heightIn(max = 420.dp).border(w.tebal, w.garis)) } }
             riwayat?.let { l -> Judul("Versi sebelumnya"); if (l.isEmpty()) Kecil("Belum pernah diubah."); l.forEach { x -> val y = x.isi as? Transaksi ?: return@forEach; Baris("${y.nama}, ${rupiah(y.nominal)}", "Pakai ini", "${x.ubah.tanggal().sebut()} ${jam(x.ubah)}, ${Gudang.namaOrang(x.oleh)}") { Nav.kabar("Dikembalikan ke versi itu.", Gudang.simpan(id to y)); tutup() } } }
             Tombol("Ubah") { buka = true }; Pilihan { Pil("Riwayat") { riwayat = Gudang.riwayat(id) }; Pil("Hapus") { Nav.kabar("Pindah ke tempat sampah, 30 hari.", Gudang.simpan(id to null)); tutup() } }
         } else {
@@ -211,7 +211,7 @@ fun cocokkan(b: Buku, asli: Map<String, Long>): () -> Unit {
     var x by remember { mutableFloatStateOf(.5f) }; var kat by remember { mutableStateOf(b.rencana.jatah.keys.firstOrNull() ?: KATEGORI_AWAL[0].let(::idKategori)) }
     val tabung = (sisa * x).toLong() / 1000 * 1000; val tambah = sisa - tabung
     Lembar(tutup, "senang", "Bagi ${rupiah(sisa)}") { T("Geser ke kanan untuk menabung lebih banyak."); Baris("Masuk tabungan", rupiah(tabung)); Baris("Tambah jatah ${b.namaKategori(kat)}", rupiah(tambah))
-        Slider(x, { x = it }, Modifier.semantics { contentDescription = "Jumlah ke tabungan" }, colors = SliderDefaults.colors(thumbColor = w.ink, activeTrackColor = w.ink, inactiveTrackColor = w.tipis))
+        Slider(x, { x = it }, Modifier.semantics { contentDescription = "Jumlah ke tabungan" }, colors = SliderDefaults.colors(thumbColor = w.aksi, activeTrackColor = w.aksi, inactiveTrackColor = w.tipis))
         if (tambah > 0) PilihKategori(b, kat) { kat = it }
         Tombol("Simpan") { val r = b.rencana; val p = b.periode(hari).kunci; val t = r.tambahan[p].orEmpty()
             Nav.kabar("Sisanya sudah dibagi.", Gudang.simpan("rencana" to r.copy(tabungan = r.tabungan + tabung, selesai = r.selesai + lalu.kunci, tambahan = if (tambah > 0) r.tambahan + (p to t + (kat to (t[kat] ?: 0) + tambah)) else r.tambahan))); tutup() } }
@@ -221,7 +221,7 @@ fun cocokkan(b: Buku, asli: Map<String, Long>): () -> Unit {
     Lembar(tutup, "tidur", "Yang terlewat") { T("Centang yang bukti bayar. Sisanya kulupakan, dan nggak ada yang dikirim sebelum kamu pilih.")
         l.chunked(3).forEach { r -> Row(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) { r.forEach { f -> val u = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, f.id); val ya = f.id in pilih
             val g by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) { value = withContext(Dispatchers.IO) { runCatching { c.contentResolver.loadThumbnail(u, android.util.Size(300, 500), null).asImageBitmap() }.getOrNull() } }
-            Box(Modifier.weight(1f).height(150.dp).border(if (ya) 5.dp else 2.dp, w.ink).clickable { if (ya) pilih.remove(f.id) else pilih.add(f.id) }.semantics { contentDescription = "Screenshot ${jam(f.waktu)}${if (ya) ", dipilih" else ""}" }) { g?.let { Image(it, null, Modifier.fillMaxSize()) }; if (ya) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(w.ink).padding(4.dp), Alignment.Center) { T("Dipilih", ukuran = 13.sp, tebal = 800, warna = w.kertas) } } }
+            Box(Modifier.weight(1f).height(150.dp).border(if (ya) 5.dp else w.tebal, if (ya) w.aksi else w.garis).clickable { if (ya) pilih.remove(f.id) else pilih.add(f.id) }.semantics { contentDescription = "Screenshot ${jam(f.waktu)}${if (ya) ", dipilih" else ""}" }) { g?.let { Image(it, null, Modifier.fillMaxSize()) }; if (ya) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(w.aksi).padding(4.dp), Alignment.Center) { T("Dipilih", ukuran = 13.sp, tebal = 800, warna = w.diAksi) } } }
             repeat(3 - r.size) { Spacer(Modifier.weight(1f)) } } }
         Tombol(if (pilih.isEmpty()) "Lupakan semua" else "Baca ${pilih.size} gambar") { val x = l.filter { it.id in pilih }; Hp.terlewat = ""; Hp.tidurInfo = ""; x.forEach { f -> Antrean.gambar(android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, f.id), f.waktu) }; tutup() }
     }
