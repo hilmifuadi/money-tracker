@@ -14,6 +14,10 @@ Aplikasinya buat Android, gratis, kodenya terbuka, tanpa iklan, dan nggak perlu 
 
 <p align="center"><img src="assets/layar.png" alt="Mode Amplop, mode Kalender, Catatan, dan tema gelap" width="100%"></p>
 
+<p align="center"><a href="https://hilmifuadi.github.io/money-tracker/#video"><img src="assets/video.jpg" alt="Putar video perkenalan SobatKas" width="100%"></a></p>
+
+Males baca? [Tonton videonya](https://hilmifuadi.github.io/money-tracker/#video), nggak sampai dua menit.
+
 ## Bisa apa aja?
 
 - **Pop-up habis screenshot.** Nominal, nama toko, sama akunnya dibaca AI yang kalian pilih sendiri.
