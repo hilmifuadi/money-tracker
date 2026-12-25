@@ -19,7 +19,7 @@ import java.util.concurrent.TimeUnit
 /** Kirim catatan ke alamat milikku. Hanya HP pemilik yang mengirim, supaya catatan anggota tidak terkirim dua kali. */
 object Kirim {
     // Pengalihan tidak diikuti: catatan dan token hanya boleh sampai ke alamat yang diisi pengguna.
-    private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
+    private val http = OkHttpClient.Builder().callTimeout(15, TimeUnit.SECONDS).connectTimeout(15, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).writeTimeout(15, TimeUnit.SECONDS).followRedirects(false).followSslRedirects(false).build()
     private val kunci = Mutex()
     private val aktif get() = Hp.kirimNyala && Hp.pemilik && Hp.terkunci.isEmpty()
     private val c get() = Antrean.konteks

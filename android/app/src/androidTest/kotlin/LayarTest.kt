@@ -174,21 +174,21 @@ class LayarTest {
 
     /** App sebagai pemilik, tes sebagai HP anggota, lewat penghubung sungguhan. */
     @Test fun e_bukuBersamaPemilik() {
-        contoh(); Hp.alamat = alamat; buka(); val u = Jembatan.undang(); val ka = KunciHp.baru(); val rekam = HashMap<String, Rekam>(); var diterima = ""; var keluar = false; var tunda = emptyList<Perubahan>()
+        contoh(); Hp.alamat = alamat; Hp.kirimNyala = true; buka(); val u = Jembatan.undang(); val ka = KunciHp.baru(); val rekam = HashMap<String, Rekam>(); var diterima = ""; var keluar = false; var tunda = emptyList<Perubahan>()
         val g = object : GudangAnggota { override val rev = 0L; override fun terimaData(d: Pesan.Data) { d.rekam.forEach { rekam[it.id] = it } }; override fun tunda() = tunda; override fun sampai(id: Map<String, Long>) { tunda = emptyList() }; override fun aiTunda() = emptyList<Pesan.MintaAi>(); override fun aiJawab(p: Pesan.JawabAi) {}; override fun diterima(id: String) { diterima = id }; override fun ditolak() {}; override fun dikeluarkan() { keluar = true } }
         fun masuk(karcis: String, und: Undangan?): WebSocket { var p: Peserta? = null; return ws("$alamat/${u.ruang}/anggota", karcis) { w, s -> if (s == "pemilik|1") p = Peserta(ka, u.kunci.dariB64(), g, 1, und, "Dimas", sha256("rahasia").hex()) { w.send(it) }.also { it.mulai() } else p?.terima(s) } }
         tunggu("pemilik tersambung") { Jembatan.keadaan.value == Sambungan.TERSAMBUNG }; Thread.sleep(500)
         val w1 = masuk(karcisUndangan(u.tiket), u); ada(By.text("Dimas ingin bergabung"), "permintaan"); potret("f1-calon"); ketuk("Kodenya sama, terima"); tunggu("diterima") { diterima.isNotEmpty() }; Thread.sleep(500); w1.close(1000, null)
         tunda = listOf(Perubahan(Rekam("dariDimas", Transaksi(Jenis.KELUAR, 7_000, Hp.kini(), "Es teh", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 7_000))), Hp.kini(), diterima), 0))
         // Penghubung baru mengenal karcisnya setelah pemilik mengabari, jadi dicoba ulang seperti app.
-        for (i in 1..5) { val w = masuk("rahasia", null); Thread.sleep(3000); if (rekam.isNotEmpty()) break; w.cancel() }; tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa))
+        for (i in 1..5) { val w = masuk("rahasia", null); Thread.sleep(3000); if (rekam.isNotEmpty()) break; w.cancel() }; tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa)); assertEquals("catatan anggota ikut antre kirim", listOf("dariDimas"), Gudang.antreKirim(100).map { it.id })
         ins.runOnMainSync { Nav.halaman.add("anggota") }; potret("f2-anggota"); Jembatan.keluarkan(diterima); tunggu("dikeluarkan") { keluar }
     }
 
     /** App sebagai anggota, tes sebagai HP pemilik. */
     @Test fun f_bukuBersamaAnggota() {
         val kp = KunciHp.baru(); val ruang = acak(16).hex(); val u = Undangan(alamat, ruang, kp.umum.b64(), "tiketuji", "Buku Budi", System.currentTimeMillis() + 3_600_000)
-        val rekam = LinkedHashMap<String, Rekam>(); listOf("info" to Info("Buku Budi", "Budi", 1), "rencana" to Rencana(), "akun:tunai" to Akun("Tunai", 100_000), idKategori("Makan") to Kategori("Makan"), "t1" to Transaksi(Jenis.KELUAR, 15_000, Hp.kini(), "Bakso", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 15_000)), siapa = PEMILIK)).forEach { (id, i) -> rekam[id] = Rekam(id, i, 1, PEMILIK) }
+        val rekam = LinkedHashMap<String, Rekam>(); listOf("info" to Info("Buku Budi", "Budi", 1, salinan = true), "rencana" to Rencana(), "akun:tunai" to Akun("Tunai", 100_000), idKategori("Makan") to Kategori("Makan"), "t1" to Transaksi(Jenis.KELUAR, 15_000, Hp.kini(), "Bakso", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 15_000)), siapa = PEMILIK)).forEach { (id, i) -> rekam[id] = Rekam(id, i, 1, PEMILIK) }
         var minta: Pair<String, String>? = null; lateinit var wp: WebSocket
         val pel = Pelayan(kp, object : GudangPemilik { override fun sejak(rev: Long, batas: Int) = Potongan(rekam.values.toList().drop(rev.toInt()), rekam.size.toLong(), false); override fun terapkan(p: List<Perubahan>, oleh: String) = p.associate { rekam[it.rekam.id] = it.rekam; it.rekam.id to it.rekam.ubah }; override fun anggota() = rekam.values.mapNotNull { r -> (r.isi as? Anggota)?.let { r to it } }; override fun undangan() = listOf(u); override fun mintaGabung(sid: String, nama: String, kode: String) { minta = sid to kode }; override fun mintaAi(sid: String, anggota: String, p: Pesan.MintaAi) {} }) { sid, s -> wp.send("$sid|$s") }
         wp = ws("$alamat/$ruang/pemilik", "tokenbudi") { _, s -> if (s != "siap" && !s.startsWith("+")) { if (s.startsWith("-")) pel.putus(s.drop(1)) else pel.terima(s.substringBefore('|'), s.substringAfter('|')) } }
@@ -198,6 +198,7 @@ class LayarTest {
         Hp.namaku = "Sari"; Hp.token = ""; Hp.kunciHp = KunciHp.baru(); Hp.gabung = u; Hp.langkah = "tunggu"; buka(); Jembatan.sambungUlang(); tunggu("minta gabung") { minta != null }; ada(By.text(minta!!.second), "kode yang sama"); potret("g1-tunggu")
         val (a, _) = pel.terimaGabung(minta!!.first, "org:sari", 5)!!; rekam["org:sari"] = Rekam("org:sari", a, 5, PEMILIK); izin()
         ada(By.text("Kamu sudah masuk!"), "masuk"); tunggu("salinan") { "t1" in Gudang.buku.value.rekam }; assertEquals(85_000L, Gudang.buku.value.saldo["akun:tunai"]); Hp.langkah = "selesai"; Hp.tur = -1; potret("g2-anggota")
+        ins.runOnMainSync { Nav.halaman.add("anggota") }; ada(By.text(SALINAN_ANGGOTA), "pemberitahuan salinan"); potret("g2-salinan"); ins.runOnMainSync { Nav.halaman.clear() }
         // Gambar anggota dibaca lewat HP pemilik: selama belum dijawab, nasibnya tetap terlihat.
         val foto = java.io.File(c.cacheDir, "uji.jpg").apply { writeBytes(Ai.contoh) }; Antrean.gambar(Uri.fromFile(foto), Hp.kini(), "ujigambar"); melayang("Sudah masuk, tunggu HP Budi"); ada(By.textContains("1 gambar sedang dibaca lewat HP Budi"), "gambar yang menunggu"); potret("g2-gambar")
         Antrean.jawabanPemilik(Pesan.JawabAi("ujigambar", kabar = "Rp15.000, Bakso, Makan, Tunai", tx = listOf("t1"))); melayang("Tercatat!"); assertTrue(hp.wait(Until.gone(By.textContains("1 gambar")), 5_000)); foto.delete()
@@ -213,7 +214,9 @@ class LayarTest {
             val b = JSON.parseToJsonElement(request.body!!.utf8()).jsonObject; karcis += request.headers["Authorization"]; gagal.poll()?.let { return MockResponse.Builder().code(it).body("").build() }
             val e = b.getValue("events").jsonArray.map { it.jsonObject }; if (racun.isNotEmpty() && e.any { it["id"]!!.jsonPrimitive.content == racun }) return MockResponse.Builder().code(400).body("isi aneh").build()
             terima += b; return MockResponse.Builder().code(200).body(buildJsonObject { put("ok", true); putJsonArray("results") { e.forEach { x -> addJsonObject { put("id", x.getValue("id")); put("status", if (x["op"]!!.jsonPrimitive.content == "delete") "deleted" else "created") } } } }.toString()).build() } }
-        s.start(); fun kejadian() = terima.flatMap { it.getValue("events").jsonArray }.map { it.jsonObject }; fun punya(id: String) = kejadian().filter { it["id"]!!.jsonPrimitive.content == id }
+        s.start()
+        fun kejadian() = terima.flatMap { it.getValue("events").jsonArray }.map { it.jsonObject }
+        fun punya(id: String) = kejadian().filter { it["id"]!!.jsonPrimitive.content == id }
         fun catat(id: String, nama: String) = Gudang.simpan(id to Transaksi(Jenis.KELUAR, 9_000, Hp.kini(), nama, "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 9_000)), siapa = PEMILIK))
         fun internet(ya: Boolean) = listOf("wifi", "data").forEach { hp.executeShellCommand("svc $it ${if (ya) "enable" else "disable"}") }
         try {

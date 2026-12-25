@@ -32,6 +32,7 @@ class KirimanTest {
 
     @Test fun hapusDanUji() {
         assertEquals(setOf("id", "op", "updated_at"), kirim(keluar, hapus = waktu).kejadian().keys); assertEquals("delete", kirim(keluar, hapus = waktu).kejadian()["op"]!!.jsonPrimitive.content)
+        assertEquals("delete", kirim(keluar.copy(tanya = Tanya.AKUN)).kejadian()["op"]!!.jsonPrimitive.content)
         assertTrue(badanKirim(b, emptyList(), waktu) { null }.endsWith("\"events\":[]}"))
     }
 

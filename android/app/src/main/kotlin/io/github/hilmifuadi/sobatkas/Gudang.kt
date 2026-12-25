@@ -123,8 +123,8 @@ object Gudang {
     // ---------- Antrean Kirim catatan: satu id satu baris, isinya diambil dari Buku saat dikirim
     private fun antrekanKirim(r: Rekam, lama: Rekam?) {
         val t = r.isi as? Transaksi ?: return
-        // Yang masih ditanyakan belum dihitung, jadi belum dikirim. Penghapusannya tetap dikirim, siapa tahu dulu pernah terkirim.
-        if (!Hp.kirimNyala || !Hp.pemilik || t.tanya != null && r.hapus == null) return
+        // Yang belum pernah terjawab belum pernah dikirim. Yang kembali ditanyakan dikabarkan sebagai dihapus sampai dijawab lagi.
+        if (!Hp.kirimNyala || !Hp.pemilik || t.tanya != null && (lama?.isi as? Transaksi)?.tanya.let { lama == null || it != null }) return
         antrekanKirim(r.id, maxOf(r.ubah, (lama?.ubah ?: 0) + 1))
     }
     private fun antrekanKirim(id: String, ubah: Long) = db.execSQL("INSERT INTO kirim VALUES (?,?,'') ON CONFLICT(id) DO UPDATE SET ubah=max(ubah, excluded.ubah), galat=''", arrayOf<Any?>(id, ubah))

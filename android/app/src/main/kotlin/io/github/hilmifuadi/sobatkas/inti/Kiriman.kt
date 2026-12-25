@@ -13,7 +13,7 @@ import java.time.format.DateTimeFormatter
 const val SKEMA_KIRIM = "sobatkas.tx.v1"
 const val MAKS_KIRIM = 100
 
-/** `ubah` adalah versi yang diantrekan. `rekam` kosong bila catatannya sudah tidak ada di Buku. */
+/** `ubah` adalah versi yang diantrekan. `rekam` kosong bila catatannya sudah tidak ada di Buku. Catatan yang sedang ditanyakan belum dihitung, jadi dianggap tidak ada. */
 class Kejadian(val id: String, val ubah: Long, val rekam: Rekam?)
 
 /** Milidetiknya ikut, supaya dua perubahan di detik yang sama tetap bisa diurutkan penerima. */
@@ -30,7 +30,7 @@ fun badanKirim(b: Buku, l: List<Kejadian>, kini: Long, siapa: (String) -> String
     put("sent_at", iso(kini))
     putJsonArray("events") {
         for (k in l) addJsonObject {
-            val t = k.rekam?.takeIf { it.hapus == null }?.isi as? Transaksi
+            val t = (k.rekam?.takeIf { it.hapus == null }?.isi as? Transaksi)?.takeIf { it.tanya == null }
             put("id", k.id); put("op", if (t == null) "delete" else "upsert"); put("updated_at", iso(k.ubah))
             if (t != null) putJsonObject("tx") {
                 put("occurred_at", iso(t.waktu))
