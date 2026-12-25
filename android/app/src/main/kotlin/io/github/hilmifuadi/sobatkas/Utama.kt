@@ -42,6 +42,7 @@ object Nav {
             s == "tulis" -> { tab = "utama"; lembar = "tx:baru" }
             s in setOf("catatan", "tagihan", "laporan") -> tab = s
             s in setOf("ai", "status", "cadangan") -> { halaman.add("setelan"); halaman.add(s) }
+            s == "kirim" -> halaman.addAll(listOf("setelan", "lanjutan", s))
             s == "cocok" -> lembar = "cocok"
             s.isNotEmpty() -> tab = "utama"
         }
@@ -68,7 +69,7 @@ class Utama : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        Siaga.nyalakan(this); Jembatan.periksa(); Antrean.dorong()
+        Siaga.nyalakan(this); Jembatan.periksa(); Antrean.dorong(); Kirim.dorong()
         if (Hp.cekVersi && System.currentTimeMillis() - Hp.versiDicek > 86_400_000) Antrean.kerja.launch { Hp.versiDicek = System.currentTimeMillis(); Ai.versiTerbaru()?.let { Hp.versiBaru = it } }
     }
 

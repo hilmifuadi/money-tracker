@@ -8,7 +8,7 @@ Most money trackers die in week two, because typing in every coffee is boring. S
 
 It is an Android app in Indonesian, for rupiah. Free, MIT licensed, no ads, no account.
 
-> **This is a test version (0.1.1).** It passes automated tests on Android emulators. It has not been used on many real phones yet. Keep a backup, and don't make it your only record.
+> **This is a test version (0.1.2).** It passes automated tests on Android emulators. It has not been used on many real phones yet. Keep a backup, and don't make it your only record.
 
 <p align="center"><img src="assets/layar.png" alt="Envelope view, calendar view, the receipt list and a dark theme" width="100%"></p>
 
@@ -23,7 +23,7 @@ It is an Android app in Indonesian, for rupiah. Free, MIT licensed, no ads, no a
 
 ## Install
 
-1. On your phone, open [Releases](https://github.com/hilmifuadi/money-tracker/releases) and download `SobatKas-0.1.1.apk`.
+1. On your phone, open [Releases](https://github.com/hilmifuadi/money-tracker/releases) and download `SobatKas-0.1.2.apk`.
 2. Open the file. Android asks whether your browser may install apps. Allow it.
 3. Open SobatKas and follow Soka.
 
@@ -31,11 +31,12 @@ Android 12 or newer. If Play Protect warns about an unknown developer, that is e
 
 ## Privacy and cost
 
-Your records live in an encrypted database on your phone. There is no SobatKas server that stores them. Three things can leave the phone:
+Your records live in an encrypted database on your phone. There is no SobatKas server that stores them. This is what can leave the phone:
 
 - An image you approved goes to the AI provider you set up. **Free AI providers may use your images and sentences to improve their services.** You can pay for one that doesn't, or skip AI.
 - If you invite people, encrypted messages pass through a relay on Cloudflare. It sees IP addresses, times and sizes.
 - Once a day at most, the app asks GitHub for the latest version. You can turn this off.
+- If you turn on "Kirim catatan ke alamat milikku" (off by default), each record goes to an HTTPS address you enter: date, amount, account, category, shop, note and who recorded it. Receipt images and chats are not sent. SobatKas does not run or see that address, so its security is up to whoever owns it. Members of a shared book are told.
 
 The app is free. Gemini and some OpenRouter models have a free daily quota that they can change at any time. Details: [privacy policy](PRIVASI.md) (Indonesian).
 
@@ -67,7 +68,12 @@ Android hides new screenshots from apps that only have access to selected photos
 
 <details><summary><b>Can I run my own relay?</b></summary>
 
-Yes. In `penghubung/`, run `npx wrangler deploy` with your own Cloudflare account. Then set the address in Anggota, Setelan lanjutan.
+Yes. In `penghubung/`, run `npx wrangler deploy` with your own Cloudflare account. Then set the address in Advanced settings, Alamat penghubung.
+</details>
+
+<details><summary><b>Can I send my records to my own server?</b></summary>
+
+Yes. Open Advanced settings, Kirim catatan ke alamat milikku, then enter an `https://` address and a token. That screen shows a sample request and response, what each field means, and a button to copy the sample.
 </details>
 
 ## Building

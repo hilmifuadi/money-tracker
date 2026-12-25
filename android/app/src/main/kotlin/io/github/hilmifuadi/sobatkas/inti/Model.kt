@@ -65,9 +65,9 @@ data class Rencana(
     val cocokAkhir: Long = 0,
 ) : Isi
 
-/** Identitas Buku. `peti` berisi kunci pemilik, terkunci dengan Kode pemulihan. */
+/** Identitas Buku. `peti` berisi kunci pemilik, terkunci dengan Kode pemulihan. `salinan`: pemilik mengirim catatan ke alamat lain. */
 @Serializable @SerialName("info")
-data class Info(val nama: String, val pemilik: String, val dibuat: Long, val peti: String = "") : Isi
+data class Info(val nama: String, val pemilik: String, val dibuat: Long, val peti: String = "", val salinan: Boolean = false) : Isi
 
 @Serializable @SerialName("anggota")
 data class Anggota(val nama: String, val kunci: String, val karcis: String, val gabung: Long) : Isi

@@ -40,6 +40,9 @@ val JANJI = listOf(
         "akun" -> Halaman("Akun", kembali) { SetelAkun(b) }
         "kategori" -> Halaman("Kategori", kembali) { SetelKategori(b) }
         "anggaran" -> Halaman("Anggaran", kembali) { SetelAnggaran(b) }
+        "lanjutan" -> Halaman("Advanced settings", kembali) { SetelLanjutan(b, v) }
+        "kirim" -> Halaman("Kirim catatan ke alamat milikku", kembali) { SetelKirim(a, b, v) }
+        "penghubung" -> Halaman("Alamat penghubung", kembali) { SetelPenghubung(b) }
         "ai" -> Halaman("Kunci AI", kembali) { SetelAi(a, b, v) }
         "anggota" -> Halaman("Anggota", kembali) { SetelAnggota(a, b, v) }
         "cadangan" -> Halaman("Cadangan dan ekspor", kembali) { SetelCadangan(a, b, v) }
@@ -49,7 +52,7 @@ val JANJI = listOf(
             if (b.sampah.isEmpty()) T("Kosong. Catatan yang dihapus tersimpan 30 hari di sini.") else { Kecil("Ketuk untuk mengembalikan."); if (Hp.pemilik) { var yakin by remember { mutableStateOf(false) }; Tombol(if (yakin) "Yakin, hapus selamanya" else "Kosongkan sekarang", utama = yakin) { if (yakin) { Gudang.kosongkanSampah(); yakin = false } else yakin = true } } } }
         "bincang" -> Halaman("Percakapan dengan Soka", kembali) { val l by Gudang.bincang.collectAsState(); if (l.isEmpty()) T("Belum ada percakapan."); l.asReversed().forEach { x -> Kecil("${if (x.soka) "Soka" else Gudang.namaOrang(x.siapa)}, ${x.waktu.tanggal().pendek()} ${jam(x.waktu)}", Modifier.padding(top = 8.dp)); T(x.teks) }
             if (l.isNotEmpty()) { Tombol("Hapus percakapan", utama = false) { Gudang.hapusBincang() }; Kecil(if (Hp.anggota) "Hanya terhapus di HP ini. Pemilik Buku tetap menyimpannya." else "Catatan transaksinya tidak ikut terhapus.") } }
-        "janji" -> Halaman("Janji privasi", kembali) { JANJI.forEachIndexed { i, s -> Row(Modifier.padding(vertical = 8.dp)) { T("${i + 1}", Modifier.width(30.dp), 20.sp, 800); T(s, Modifier.weight(1f)) } }; Kecil("SobatKas menghubungi GitHub paling sering sekali sehari untuk mengecek versi baru, tanpa data catatan. Bisa dimatikan di setelan."); Kartu(Modifier.padding(top = 12.dp)) { T("SobatKas tidak pernah meminta PIN, OTP, atau kata sandi bankmu.", tebal = 800) }; Tombol("Kebijakan privasi lengkap", utama = false) { a.buka(lihat("$REPO/blob/main/PRIVASI.md")) } }
+        "janji" -> Halaman("Janji privasi", kembali) { JANJI.forEachIndexed { i, s -> Row(Modifier.padding(vertical = 8.dp)) { T("${i + 1}", Modifier.width(30.dp), 20.sp, 800); T(s, Modifier.weight(1f)) } }; Kecil("SobatKas menghubungi GitHub paling sering sekali sehari untuk mengecek versi baru, tanpa data catatan. Bisa dimatikan di Advanced settings."); Kecil("Kalau pemilik Buku menyalakan Kirim catatan ke alamat milikku, isi catatan juga dikirim ke alamat yang ia isi sendiri. Bawaannya mati.", Modifier.padding(top = 8.dp)); Kartu(Modifier.padding(top = 12.dp)) { T("SobatKas tidak pernah meminta PIN, OTP, atau kata sandi bankmu.", tebal = 800) }; Tombol("Kebijakan privasi lengkap", utama = false) { a.buka(lihat("$REPO/blob/main/PRIVASI.md")) } }
     } }
 }
 
@@ -62,7 +65,7 @@ val JANJI = listOf(
     Kartu { Judul("Soka"); Pilihan { listOf("rame" to "Rame", "seperlunya" to "Seperlunya", "mati" to "Mati").forEach { (id, s) -> Pil(s, Hp.soka == id) { Hp.soka = id } } }
         T("Akun di HP ini", tebal = 600); Kecil("Dipilih kalau ada dua akun yang namanya mirip, misalnya GoPay milik dua orang."); Pilihan { b.akun.filter { !it.isi.sembunyi }.forEach { (id, x) -> Pil(x.nama, id in Hp.akunHp) { Hp.akunHp = if (id in Hp.akunHp) Hp.akunHp - id else Hp.akunHp + id } } }
         Baris("Ulangi tur") { Nav.halaman.clear(); Nav.tab = "utama"; Hp.tur = 0 } }
-    Kartu { Baris("Janji privasi", klik = ke("janji")); Garis(); Saklar("Cek versi baru", "Ke GitHub, paling sering sekali sehari", Hp.cekVersi) { Hp.cekVersi = it }; Garis(); Baris("Laporkan masalah", kecil = "Lihat dulu isinya sebelum dibagikan") { a.bagikan("SobatKas ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}\nPop-up: ${if (Siaga.popupSiap(a)) "siaga" else "mati"}, baterai ${if (Siaga.bebasBaterai(a)) "bebas" else "dibatasi"}\n${Hp.tidurInfo.substringAfter('\n', "")}\nCerita masalahnya: ") }; Garis(); Baris("Kode sumber", kecil = "Versi ${BuildConfig.VERSION_NAME}, terbuka di GitHub") { a.buka(lihat(REPO)) } }
+    Kartu { Baris("Janji privasi", klik = ke("janji")); Garis(); Baris("Advanced settings", kecil = if (Hp.pemilik) "Kirim catatan, penghubung, model AI, cek versi" else "Cek versi baru", klik = ke("lanjutan")); Garis(); Baris("Laporkan masalah", kecil = "Lihat dulu isinya sebelum dibagikan") { a.bagikan("SobatKas ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}\nPop-up: ${if (Siaga.popupSiap(a)) "siaga" else "mati"}, baterai ${if (Siaga.bebasBaterai(a)) "bebas" else "dibatasi"}\n${Hp.tidurInfo.substringAfter('\n', "")}\nCerita masalahnya: ") }; Garis(); Baris("Kode sumber", kecil = "Versi ${BuildConfig.VERSION_NAME}, terbuka di GitHub") { a.buka(lihat(REPO)) } }
 }
 
 // ---------- Akun dan kategori
@@ -135,6 +138,7 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
     val keadaan = when (s) { Sambungan.TERSAMBUNG -> "Tersambung"; Sambungan.MENYAMBUNG -> "Sedang menyambung"; Sambungan.PEMILIK_MATI -> "HP pemilik sedang tidak tersambung"; else -> "Tidak dipakai" }
     if (pesan.isNotEmpty()) Kartu(warna = w.muda) { T(pesan) }
     if (halang) Kartu(warna = w.muda) { T(SARAN_JARINGAN) }
+    if (Hp.anggota && b.info?.salinan == true) Kartu(warna = w.muda) { T(SALINAN_ANGGOTA, tebal = 600); Kecil("Alamatnya dipilih dan dijaga pemilik, bukan oleh SobatKas. Gambar bukti dan percakapan tidak ikut.", warna = w.ink) }
     if (Hp.anggota) { Kartu { Baris("Pemilik", b.info?.pemilik ?: ""); Baris("Sambungan", keadaan); Baris("Salinan terakhir", if (Hp.salinan > 0) "${Hp.salinan.tanggal().sebut()}, ${jam(Hp.salinan)}" else "Belum ada"); Baris("Menunggu terkirim", "${remember(b, v) { Gudang.idTunda.size }}") }
         Judul("HP pemilik hilang?"); AmbilAlih(a, b); Tombol("Kirim salinan ke HP baru pemilik", utama = false) { a.pastikan("Membuat salinan Buku") { Nav.ke("cadangan") } }
         var yakin by remember { mutableStateOf(false) }; Judul("Keluar dari Buku"); T("Salinan di HP ini dihapus. Catatanmu tetap ada di Buku."); Tombol(if (yakin) "Yakin, keluar" else "Keluar", utama = yakin) { if (yakin) mulaiUlang() else yakin = true }; return }
@@ -143,7 +147,6 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
     if (b.anggota.isNotEmpty()) Kecil("Salinan di HP yang dikeluarkan dihapus begitu HP itu online. Kalau tidak pernah online lagi, salinannya tetap ada di sana.")
     Tombol("Undang orang") { a.pastikan("Mengundang anggota") { val u = Jembatan.undang(); Siaga.nyalakan(a); a.bagikan("Yuk catat keuangan bareng di Buku \"${u.buku}\". Pasang SobatKas dari $HALAMAN_RILIS, pilih \"Punya undangan\", lalu tempel pesan ini:\n\n${u.teks()}\n\nUndangan ini untuk satu orang dan hangus dalam 24 jam.") } }
     Hp.undangan.takeIf { it.isNotEmpty() }?.let { l -> Baris("${l.size} undangan belum dipakai", "Batalkan") { Hp.undangan = emptyList(); Jembatan.sambungUlang() }; Kecil("Biarkan SobatKas menyala di HP ini supaya permintaannya masuk.") }
-    var lanjutan by remember { mutableStateOf(false) }; if (!lanjutan) Baris("Setelan lanjutan") { lanjutan = true } else { var x by remember { mutableStateOf(Hp.alamat) }; Isian("Alamat penghubung", x, { x = it.trim() }, tipe = KeyboardType.Uri, huruf = KeyboardCapitalization.None); Kecil("Bisa diganti dengan penghubung pasanganmu sendiri. Anggota lama perlu diundang ulang."); Pilihan { Pil("Simpan", true) { if (x.startsWith("https://")) { Hp.alamat = x.trimEnd('/'); segarkanPeti(b); Jembatan.sambungUlang(); Nav.kabar("Alamat disimpan.") } else Nav.kabar("Alamatnya harus diawali https://") }; Pil("Bawaan") { x = PENGHUBUNG } } }
 }
 
 @Composable fun AmbilAlih(a: Utama, b: Buku) { var kode by remember { mutableStateOf("") }; var kabar by remember { mutableStateOf("") }; val c = rememberCoroutineScope()
@@ -152,7 +155,7 @@ val AKUN_UMUM = listOf("Tunai", "BCA", "BRI", "Mandiri", "BNI", "BSI", "Jago", "
 }
 
 /** HP ini memakai kunci pemilik dari peti. Masanya memakai jam, supaya selalu lebih tinggi dari HP lama walau cadangannya sudah usang. */
-fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = maxOf(p.masa + 1, (System.currentTimeMillis() / 1000).toInt()))); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
+fun jadiPemilik(p: Peti, kode: String) { Hp.pakaiPeti(p.copy(masa = maxOf(p.masa + 1, (System.currentTimeMillis() / 1000).toInt()))); Hp.kodePemulihan = kode; Hp.saya = PEMILIK; Hp.terkunci = ""; Hp.kodeDisimpan = true; Kirim.tawarkanLagi(); val i = Gudang.buku.value.info; if (i != null) { Gudang.simpan("info" to i.copy(pemilik = Hp.namaku.ifEmpty { i.pemilik })); segarkanPeti(Gudang.buku.value) }; Jembatan.sambungUlang() }
 fun segarkanPeti(b: Buku) { val i = b.info ?: return; Gudang.simpan("info" to i.copy(peti = kunciDenganKode(Hp.kodePemulihan, JSON.encodeToString(Peti.serializer(), Hp.peti()).toByteArray()).b64())) }
 fun mulaiUlang() { val t = Hp.tema; Jembatan.sambungUlang(); Gudang.kosongkan(); Kabar.bersih(); val db = Hp.dbKunci; Hp.kosongkan(); Hp.dbKunci = db; Hp.tema = t; Nav.halaman.clear(); Nav.lembar = null; Nav.tab = "utama"; Jembatan.periksa(); Siaga.nyalakan(Antrean.konteks) }
 

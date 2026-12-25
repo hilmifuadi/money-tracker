@@ -16,6 +16,12 @@ import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import io.github.hilmifuadi.sobatkas.inti.*
 import io.github.hilmifuadi.sobatkas.ui.*
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.WebSocket
@@ -88,7 +94,7 @@ class LayarTest {
         Hp.tema = "kuning"
         val b = Gudang.buku.value
         for (l in listOf("bicara", "akun", "tabung", "cocok", "jatah", "aman", "tema", "kat:" + idKategori("Makan"), "tx:" + b.tx[0].id, "tx:" + b.tanya[0].id, "tx:" + b.belumDirinci()[0].id, "tx:baru", "bayar:" + b.tagihan[0].id, "tagihan:baru")) { ins.runOnMainSync { Nav.lembar = l }; potret("c-" + l.replace(Regex("[^a-z]"), "").take(12) + if (l == "tx:" + b.tanya[0].id) "tanya" else if (l == "tx:" + b.belumDirinci()[0].id) "rinci" else ""); ins.runOnMainSync { Nav.lembar = null }; Thread.sleep(400) }
-        for (h in listOf("setelan", "akun", "kategori", "anggaran", "ai", "anggota", "cadangan", "impor", "status", "sampah", "bincang", "janji")) { ins.runOnMainSync { Nav.halaman.clear(); Nav.halaman.add(h) }; potret("d-$h") }
+        for (h in listOf("setelan", "akun", "kategori", "anggaran", "ai", "anggota", "cadangan", "impor", "status", "sampah", "bincang", "janji", "lanjutan", "kirim", "penghubung")) { ins.runOnMainSync { Nav.halaman.clear(); Nav.halaman.add(h) }; potret("d-$h") }
         ins.runOnMainSync { Nav.halaman.clear() }
         // Menjawab pertanyaan Soka lewat layar.
         val n = b.tanya.size; Hp.mode = "amplop"; ketuk("Jangan catat"); tunggu("dijawab") { Gudang.buku.value.tanya.size == n - 1 }
@@ -168,21 +174,21 @@ class LayarTest {
 
     /** App sebagai pemilik, tes sebagai HP anggota, lewat penghubung sungguhan. */
     @Test fun e_bukuBersamaPemilik() {
-        contoh(); Hp.alamat = alamat; buka(); val u = Jembatan.undang(); val ka = KunciHp.baru(); val rekam = HashMap<String, Rekam>(); var diterima = ""; var keluar = false; var tunda = emptyList<Perubahan>()
+        contoh(); Hp.alamat = alamat; Hp.kirimNyala = true; buka(); val u = Jembatan.undang(); val ka = KunciHp.baru(); val rekam = HashMap<String, Rekam>(); var diterima = ""; var keluar = false; var tunda = emptyList<Perubahan>()
         val g = object : GudangAnggota { override val rev = 0L; override fun terimaData(d: Pesan.Data) { d.rekam.forEach { rekam[it.id] = it } }; override fun tunda() = tunda; override fun sampai(id: Map<String, Long>) { tunda = emptyList() }; override fun aiTunda() = emptyList<Pesan.MintaAi>(); override fun aiJawab(p: Pesan.JawabAi) {}; override fun diterima(id: String) { diterima = id }; override fun ditolak() {}; override fun dikeluarkan() { keluar = true } }
         fun masuk(karcis: String, und: Undangan?): WebSocket { var p: Peserta? = null; return ws("$alamat/${u.ruang}/anggota", karcis) { w, s -> if (s == "pemilik|1") p = Peserta(ka, u.kunci.dariB64(), g, 1, und, "Dimas", sha256("rahasia").hex()) { w.send(it) }.also { it.mulai() } else p?.terima(s) } }
         tunggu("pemilik tersambung") { Jembatan.keadaan.value == Sambungan.TERSAMBUNG }; Thread.sleep(500)
         val w1 = masuk(karcisUndangan(u.tiket), u); ada(By.text("Dimas ingin bergabung"), "permintaan"); potret("f1-calon"); ketuk("Kodenya sama, terima"); tunggu("diterima") { diterima.isNotEmpty() }; Thread.sleep(500); w1.close(1000, null)
         tunda = listOf(Perubahan(Rekam("dariDimas", Transaksi(Jenis.KELUAR, 7_000, Hp.kini(), "Es teh", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 7_000))), Hp.kini(), diterima), 0))
         // Penghubung baru mengenal karcisnya setelah pemilik mengabari, jadi dicoba ulang seperti app.
-        for (i in 1..5) { val w = masuk("rahasia", null); Thread.sleep(3000); if (rekam.isNotEmpty()) break; w.cancel() }; tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa))
+        for (i in 1..5) { val w = masuk("rahasia", null); Thread.sleep(3000); if (rekam.isNotEmpty()) break; w.cancel() }; tunggu("salinan sampai") { rekam.size >= Gudang.buku.value.rekam.size - 1 }; tunggu("catatan anggota masuk") { "dariDimas" in Gudang.buku.value.rekam }; assertEquals("Dimas", Gudang.namaOrang((Gudang.buku.value.rekam["dariDimas"]!!.isi as Transaksi).siapa)); assertEquals("catatan anggota ikut antre kirim", listOf("dariDimas"), Gudang.antreKirim(100).map { it.id })
         ins.runOnMainSync { Nav.halaman.add("anggota") }; potret("f2-anggota"); Jembatan.keluarkan(diterima); tunggu("dikeluarkan") { keluar }
     }
 
     /** App sebagai anggota, tes sebagai HP pemilik. */
     @Test fun f_bukuBersamaAnggota() {
         val kp = KunciHp.baru(); val ruang = acak(16).hex(); val u = Undangan(alamat, ruang, kp.umum.b64(), "tiketuji", "Buku Budi", System.currentTimeMillis() + 3_600_000)
-        val rekam = LinkedHashMap<String, Rekam>(); listOf("info" to Info("Buku Budi", "Budi", 1), "rencana" to Rencana(), "akun:tunai" to Akun("Tunai", 100_000), idKategori("Makan") to Kategori("Makan"), "t1" to Transaksi(Jenis.KELUAR, 15_000, Hp.kini(), "Bakso", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 15_000)), siapa = PEMILIK)).forEach { (id, i) -> rekam[id] = Rekam(id, i, 1, PEMILIK) }
+        val rekam = LinkedHashMap<String, Rekam>(); listOf("info" to Info("Buku Budi", "Budi", 1, salinan = true), "rencana" to Rencana(), "akun:tunai" to Akun("Tunai", 100_000), idKategori("Makan") to Kategori("Makan"), "t1" to Transaksi(Jenis.KELUAR, 15_000, Hp.kini(), "Bakso", "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 15_000)), siapa = PEMILIK)).forEach { (id, i) -> rekam[id] = Rekam(id, i, 1, PEMILIK) }
         var minta: Pair<String, String>? = null; lateinit var wp: WebSocket
         val pel = Pelayan(kp, object : GudangPemilik { override fun sejak(rev: Long, batas: Int) = Potongan(rekam.values.toList().drop(rev.toInt()), rekam.size.toLong(), false); override fun terapkan(p: List<Perubahan>, oleh: String) = p.associate { rekam[it.rekam.id] = it.rekam; it.rekam.id to it.rekam.ubah }; override fun anggota() = rekam.values.mapNotNull { r -> (r.isi as? Anggota)?.let { r to it } }; override fun undangan() = listOf(u); override fun mintaGabung(sid: String, nama: String, kode: String) { minta = sid to kode }; override fun mintaAi(sid: String, anggota: String, p: Pesan.MintaAi) {} }) { sid, s -> wp.send("$sid|$s") }
         wp = ws("$alamat/$ruang/pemilik", "tokenbudi") { _, s -> if (s != "siap" && !s.startsWith("+")) { if (s.startsWith("-")) pel.putus(s.drop(1)) else pel.terima(s.substringBefore('|'), s.substringAfter('|')) } }
@@ -192,11 +198,53 @@ class LayarTest {
         Hp.namaku = "Sari"; Hp.token = ""; Hp.kunciHp = KunciHp.baru(); Hp.gabung = u; Hp.langkah = "tunggu"; buka(); Jembatan.sambungUlang(); tunggu("minta gabung") { minta != null }; ada(By.text(minta!!.second), "kode yang sama"); potret("g1-tunggu")
         val (a, _) = pel.terimaGabung(minta!!.first, "org:sari", 5)!!; rekam["org:sari"] = Rekam("org:sari", a, 5, PEMILIK); izin()
         ada(By.text("Kamu sudah masuk!"), "masuk"); tunggu("salinan") { "t1" in Gudang.buku.value.rekam }; assertEquals(85_000L, Gudang.buku.value.saldo["akun:tunai"]); Hp.langkah = "selesai"; Hp.tur = -1; potret("g2-anggota")
+        ins.runOnMainSync { Nav.halaman.add("anggota") }; ada(By.text(SALINAN_ANGGOTA), "pemberitahuan salinan"); potret("g2-salinan"); ins.runOnMainSync { Nav.halaman.clear() }
         // Gambar anggota dibaca lewat HP pemilik: selama belum dijawab, nasibnya tetap terlihat.
         val foto = java.io.File(c.cacheDir, "uji.jpg").apply { writeBytes(Ai.contoh) }; Antrean.gambar(Uri.fromFile(foto), Hp.kini(), "ujigambar"); melayang("Sudah masuk, tunggu HP Budi"); ada(By.textContains("1 gambar sedang dibaca lewat HP Budi"), "gambar yang menunggu"); potret("g2-gambar")
         Antrean.jawabanPemilik(Pesan.JawabAi("ujigambar", kabar = "Rp15.000, Bakso, Makan, Tunai", tx = listOf("t1"))); melayang("Tercatat!"); assertTrue(hp.wait(Until.gone(By.textContains("1 gambar")), 5_000)); foto.delete()
         Antrean.bilang("es teh 5 ribu"); tunggu("sampai ke pemilik") { rekam.values.any { (it.isi as? Transaksi)?.nama?.contains("es teh", true) == true } }; tunggu("antrean kosong") { Gudang.idTunda.isEmpty() }
         rekam["org:sari"] = rekam.getValue("org:sari").copy(hapus = 9); pel.keluarkan("org:sari"); tunggu("salinan dihapus") { Gudang.buku.value.rekam.isEmpty() && Hp.saya.isEmpty() }; potret("g3-keluar")
+    }
+
+    /** Kirim catatan ke server tiruan: uji sambungan, catatan lama, gangguan, token ditolak, isi ditolak, lalu tanpa internet. */
+    @Test fun h_kirimCatatan() {
+        val terima = java.util.concurrent.CopyOnWriteArrayList<JsonObject>(); val karcis = java.util.concurrent.CopyOnWriteArrayList<String?>()
+        val gagal = java.util.concurrent.ConcurrentLinkedQueue<Int>(); var racun = ""
+        val s = MockWebServer(); s.dispatcher = object : Dispatcher() { override fun dispatch(request: RecordedRequest): MockResponse {
+            val b = JSON.parseToJsonElement(request.body!!.utf8()).jsonObject; karcis += request.headers["Authorization"]; gagal.poll()?.let { return MockResponse.Builder().code(it).body("").build() }
+            val e = b.getValue("events").jsonArray.map { it.jsonObject }; if (racun.isNotEmpty() && e.any { it["id"]!!.jsonPrimitive.content == racun }) return MockResponse.Builder().code(400).body("isi aneh").build()
+            terima += b; return MockResponse.Builder().code(200).body(buildJsonObject { put("ok", true); putJsonArray("results") { e.forEach { x -> addJsonObject { put("id", x.getValue("id")); put("status", if (x["op"]!!.jsonPrimitive.content == "delete") "deleted" else "created") } } } }.toString()).build() } }
+        s.start()
+        fun kejadian() = terima.flatMap { it.getValue("events").jsonArray }.map { it.jsonObject }
+        fun punya(id: String) = kejadian().filter { it["id"]!!.jsonPrimitive.content == id }
+        fun catat(id: String, nama: String) = Gudang.simpan(id to Transaksi(Jenis.KELUAR, 9_000, Hp.kini(), nama, "akun:tunai", bagian = listOf(Bagian(idKategori("Makan"), 9_000)), siapa = PEMILIK))
+        fun internet(ya: Boolean) = listOf("wifi", "data").forEach { hp.executeShellCommand("svc $it ${if (ya) "enable" else "disable"}") }
+        try {
+            contoh(); assertFalse(Kirim.alamatSah("http://contoh.example/kas")); assertTrue(Kirim.alamatSah("https://contoh.example/kas"))
+            Thread.sleep(500); assertEquals("mati sejak awal", 0, Gudang.jumlahKirim)
+            // Alamat uji bukan https, jadi dipasang langsung tanpa lewat layarnya.
+            Hp.kirimAlamat = s.url("/kas").toString(); Hp.kirimToken = "token-uji"
+            assertTrue(runBlocking { Kirim.uji() }.startsWith("Tersambung")); assertEquals(0, terima.single().getValue("events").jsonArray.size); assertEquals("Bearer token-uji", karcis.single())
+            val b = Gudang.buku.value; Kirim.nyalakan(Long.MIN_VALUE); tunggu("catatan lama terkirim") { Gudang.jumlahKirim == 0 && kejadian().size >= b.tx.size }
+            assertEquals(b.tx.map { it.id }.toSet(), kejadian().map { it["id"]!!.jsonPrimitive.content }.toSet()); assertTrue(Gudang.buku.value.info!!.salinan); assertEquals(JsonNull, kejadian().first()["tx"]!!.jsonObject["recorded_by"])
+            // Server gangguan: ditahan, lalu terkirim saat waktunya tiba.
+            gagal += 500; catat("uji-500", "Es kopi"); tunggu("ditahan") { Hp.kirimCoba == 1L }; assertEquals(1, Gudang.jumlahKirim); assertTrue(punya("uji-500").isEmpty())
+            Hp.kirimBerikut = 0; Kirim.dorong(); tunggu("dikirim ulang") { Gudang.jumlahKirim == 0 }; assertEquals(1, punya("uji-500").size); assertEquals(0L, Hp.kirimCoba)
+            // Token ditolak: berhenti total dan memberi tahu.
+            gagal += 401; catat("uji-401", "Donat"); tunggu("berhenti") { Hp.kirimTahan }; tunggu("diberi tahu") { kabar().any { it.notification.extras.getString("android.title") == "Token ditolak alamat tujuan" } }
+            val n = karcis.size; catat("uji-402", "Teh"); Thread.sleep(1_500); assertEquals("masih mengirim padahal tokennya ditolak", n, karcis.size); assertEquals(2, Gudang.jumlahKirim)
+            buka("kirim"); ada(By.text("Uji sambungan"), "layar kirim"); potret("i1-ditolak"); hp.pressHome()
+            runBlocking { Kirim.atur(Hp.kirimAlamat, "token-baru") }; tunggu("lanjut setelah token diganti") { Gudang.jumlahKirim == 0 }; assertEquals("Bearer token-baru", karcis.last())
+            // Satu catatan yang ditolak isinya tidak menghalangi yang lain.
+            Hp.kirimTahan = true; racun = "uji-c"; listOf("uji-a", "uji-b", "uji-c", "uji-d", "uji-e").forEach { catat(it, "Uji $it") }; Hp.kirimTahan = false; Kirim.dorong(); tunggu("dibelah") { Gudang.jumlahKirim == 0 }
+            assertEquals(listOf("Uji uji-c"), Gudang.gagalKirim().map { it.first }); assertTrue(listOf("uji-a", "uji-b", "uji-d", "uji-e").all { punya(it).size == 1 })
+            // Tanpa internet: dicatat lalu dihapus, jadi cukup kabar hapusnya yang terkirim begitu internet kembali.
+            internet(false); tunggu("internet mati") { c.getSystemService(android.net.ConnectivityManager::class.java).activeNetwork == null }
+            catat("uji-hapus", "Salah catat"); Gudang.simpan("uji-hapus" to null); catat("uji-luring", "Roti"); Thread.sleep(1_000); assertEquals(2, Gudang.jumlahKirim)
+            internet(true); repeat(4) { if (Gudang.jumlahKirim > 0) runCatching { tunggu("terkirim setelah internet kembali") { Gudang.jumlahKirim == 0 } } }; assertEquals(0, Gudang.jumlahKirim)
+            assertEquals(listOf("delete"), punya("uji-hapus").map { it["op"]!!.jsonPrimitive.content }); assertEquals(1, punya("uji-luring").size)
+            Kirim.matikan(true); assertFalse(Gudang.buku.value.info!!.salinan); catat("uji-mati", "Tidak terkirim"); assertEquals(0, Gudang.jumlahKirim)
+        } finally { internet(true); s.close() }
     }
 
     /** Penghubung yang menerima sambungan tetapi diam saja, seperti jaringan yang memblokirnya tanpa kabar. */

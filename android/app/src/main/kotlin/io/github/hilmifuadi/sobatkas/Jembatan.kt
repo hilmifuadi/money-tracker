@@ -121,7 +121,7 @@ object Jembatan {
     }
 
     fun undang(): Undangan {
-        val u = Undangan(Hp.alamat, Hp.ruang, Hp.kunciHp.umum.b64(), acak(16).b64(), Gudang.buku.value.info?.nama ?: "Buku", System.currentTimeMillis() + 86_400_000)
+        val u = Undangan(Hp.alamat, Hp.ruang, Hp.kunciHp.umum.b64(), acak(16).b64(), Gudang.buku.value.info?.nama ?: "Buku", System.currentTimeMillis() + 86_400_000, Gudang.buku.value.info?.salinan == true)
         Hp.undangan = Hp.undangan + u
         h.post { if (ws == null) sambung() else kirimIzin() }
         return u

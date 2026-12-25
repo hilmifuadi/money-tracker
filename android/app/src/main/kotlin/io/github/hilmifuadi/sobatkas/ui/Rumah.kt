@@ -130,6 +130,7 @@ fun rasa(b: Buku): String = when { Hp.anggota && Jembatan.keadaan.value == Sambu
     @Composable fun kartu(judul: String, isi: String, ya: String, klik: () -> Unit, tidak: String, tutup: () -> Unit) = Kartu { T(judul, tebal = 800); Kecil(isi); Pilihan { Pil(ya, true, klik); Pil(tidak, klik = tutup) } }
     if (v >= 0 && Hp.versiBaru.isNotEmpty() && lebihBaru(Hp.versiBaru, BuildConfig.VERSION_NAME)) kartu("SobatKas ${Hp.versiBaru} sudah ada", "Unduh dari halaman resminya di GitHub.", "Perbarui", { a.buka(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(HALAMAN_RILIS))) }, "Nanti") { Hp.versiBaru = "" }
     if (Hp.popup && Hp.kartuPopup && !Siaga.popupSiap(a)) kartu("Nyalakan pop-up", "Supaya aku bisa menawari mencatat setiap habis screenshot.", "Nyalakan", { Nav.halaman.add("setelan"); Nav.ke("status") }, "Tutup") { Hp.kartuPopup = false }
+    if (Hp.pemilik && Hp.kirimTawar) kartu("Kirim catatan sedang mati", "Di HP sebelumnya, catatan dikirim ke alamat milikmu. Di HP ini perlu dinyalakan lagi.", "Atur", { Hp.kirimTawar = false; Nav.tujuan("kirim") }, "Tidak usah") { Hp.kirimTawar = false }
     val lewat = Tidur.daftar()
     if (Hp.tidurInfo.isNotEmpty()) kartu("Aku sempat ketiduran", Hp.tidurInfo.substringBefore('\n'), if (lewat.isEmpty()) "Cara mencegah" else "Lihat yang terlewat", { if (lewat.isEmpty()) { Hp.tidurInfo = ""; Nav.halaman.add("setelan"); Nav.ke("status") } else Nav.lembar = "terlewat" }, "Tutup") { Hp.tidurInfo = ""; Hp.terlewat = "" }
     val kini = System.currentTimeMillis()

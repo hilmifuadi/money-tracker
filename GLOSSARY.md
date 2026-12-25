@@ -45,6 +45,10 @@ _Hindari_: Server (yang menjadi server adalah HP **Pemilik**)
 **Antrean kirim**:
 Catatan atau perubahan yang sudah dibuat di HP **Anggota** tetapi belum sampai ke **Buku** di HP **Pemilik**.
 
+**Kirim catatan**:
+Penyalinan **Transaksi** dari HP **Pemilik** ke alamat miliknya sendiri di internet. Searah: alamat itu tidak bisa mengubah **Buku**.
+_Hindari_: Sinkron (itu antar HP), ekspor, webhook
+
 **Soka**:
 Maskot SobatKas berwujud struk belanja, wajah AI-nya: menyampaikan hasil bacaan, bertanya saat ragu, menjawab pertanyaan tentang **Buku**, dan mengusulkan perubahan yang harus disetujui pengguna.
 _Hindari_: Bot, asisten, Sobi (maskot SobatMikro)

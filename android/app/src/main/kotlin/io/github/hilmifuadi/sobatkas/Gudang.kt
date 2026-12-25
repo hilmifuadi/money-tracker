@@ -28,6 +28,7 @@ object Gudang {
     val bincang = MutableStateFlow<List<Bincang>>(emptyList())
     /** Dipanggil setelah catatan berubah di HP ini. */
     var setelahUbah: () -> Unit = {}
+    var setelahAntreKirim: () -> Unit = {}
 
     fun mulai(c: Context) {
         System.loadLibrary("sqlcipher")
@@ -46,6 +47,8 @@ object Gudang {
             override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
         }).build())
         db = helper.writableDatabase
+        // Hanya menambah tabel, jadi nomor versi database tetap dan versi app yang lama masih bisa membukanya.
+        db.execSQL("CREATE TABLE IF NOT EXISTS kirim (id TEXT PRIMARY KEY, ubah INTEGER NOT NULL, galat TEXT NOT NULL)")
         bersihkan()
         muat()
     }
@@ -92,13 +95,13 @@ object Gudang {
                     val ubah = maxOf(Hp.kini(), (lama?.ubah ?: 0) + 1)
                     val r = Rekam(id, isi ?: lama!!.isi, ubah, oleh, if (isi == null) ubah else null)
                     if (Hp.anggota) db.execSQL("INSERT OR IGNORE INTO tunda VALUES (?,?)", arrayOf<Any?>(id, lama?.ubah ?: 0L))
-                    tulis(r, lama); peta[id] = r
+                    tulis(r, lama); antrekanKirim(r, lama); peta[id] = r
                 }
             }
             buku.value = Buku(peta)
             semula
         }
-        setelahUbah()
+        setelahUbah(); setelahAntreKirim()
         return { simpan(lalu.map { (id, r) -> id to r?.takeIf { it.hapus == null }?.isi }, oleh) }
     }
 
@@ -113,9 +116,30 @@ object Gudang {
 
     @Synchronized fun kosongkanSampah() { bungkus { buku.value.sampah.forEach { db.execSQL("UPDATE rekam SET hapus=1 WHERE id=?", arrayOf<Any?>(it.id)) } }; bersihkan(); muat() }
     @Synchronized fun batalkanImpor(batch: String) {
-        bungkus { buku.value.rekam.values.filter { (it.isi as? Transaksi)?.impor == batch }.forEach { db.execSQL("DELETE FROM rekam WHERE id=?", arrayOf<Any?>(it.id)) } }
-        muat()
+        bungkus { buku.value.rekam.values.filter { (it.isi as? Transaksi)?.impor == batch }.forEach { antrekanKirim(it.copy(ubah = Hp.kini(), hapus = Hp.kini()), it); db.execSQL("DELETE FROM rekam WHERE id=?", arrayOf<Any?>(it.id)) } }
+        muat(); setelahAntreKirim()
     }
+
+    // ---------- Antrean Kirim catatan: satu id satu baris, isinya diambil dari Buku saat dikirim
+    private fun antrekanKirim(r: Rekam, lama: Rekam?) {
+        val t = r.isi as? Transaksi ?: return
+        // Yang belum pernah terjawab belum pernah dikirim. Yang kembali ditanyakan dikabarkan sebagai dihapus sampai dijawab lagi.
+        if (!Hp.kirimNyala || !Hp.pemilik || t.tanya != null && (lama?.isi as? Transaksi)?.tanya.let { lama == null || it != null }) return
+        antrekanKirim(r.id, maxOf(r.ubah, (lama?.ubah ?: 0) + 1))
+    }
+    private fun antrekanKirim(id: String, ubah: Long) = db.execSQL("INSERT INTO kirim VALUES (?,?,'') ON CONFLICT(id) DO UPDATE SET ubah=max(ubah, excluded.ubah), galat=''", arrayOf<Any?>(id, ubah))
+    @Synchronized fun antrekanLama(sejak: Long) = bungkus { buku.value.tx.forEach { if (it.isi.waktu >= sejak) antrekanKirim(it.id, it.rekam.ubah) } }
+    @Synchronized fun antreKirim(batas: Int): List<Kejadian> = tanya("SELECT id, ubah FROM kirim WHERE galat='' ORDER BY ubah LIMIT ?", batas) { Kejadian(it.getString(0), it.getLong(1), buku.value.rekam[it.getString(0)]) }
+    /** Yang berubah lagi selama dikirim tetap antre. */
+    @Synchronized fun selesaiKirim(l: List<Kejadian>, hasil: Map<String, String>) = bungkus {
+        for (k in l) { val galat = hasil[k.id] ?: continue
+            if (galat.isEmpty()) db.execSQL("DELETE FROM kirim WHERE id=? AND ubah=?", arrayOf<Any?>(k.id, k.ubah)) else db.execSQL("UPDATE kirim SET galat=? WHERE id=? AND ubah=?", arrayOf<Any?>(galat, k.id, k.ubah)) }
+    }
+    val jumlahKirim: Int get() = tanya("SELECT COUNT(*) FROM kirim WHERE galat=''") { it.getInt(0) }.single()
+    /** Nama catatan dan alasan penolakannya. */
+    fun gagalKirim(): List<Pair<String, String>> = tanya("SELECT id, galat FROM kirim WHERE galat<>'' ORDER BY ubah DESC") { ((buku.value.rekam[it.getString(0)]?.isi as? Transaksi)?.nama ?: "Catatan yang dihapus") to it.getString(1) }
+    @Synchronized fun ulangiKirim() = db.execSQL("UPDATE kirim SET galat=''")
+    @Synchronized fun buangKirim() = db.execSQL("DELETE FROM kirim")
 
     // ---------- Sinkron, sisi pemilik
     @Synchronized fun sejak(rev: Long, batas: Int): Potongan {
@@ -141,14 +165,14 @@ object Gudang {
                     db.execSQL("INSERT INTO riwayat VALUES (?,?,?,?,?)", arrayOf<Any?>(x.rekam.id, JSON.encodeToString(Isi.serializer(), t), x.rekam.ubah, oleh, x.rekam.hapus))
                     tulis(lama, null) // disiarkan ulang, supaya HP yang kalah ikut memakai versi yang menang
                 } else {
-                    tulis(hasil, lama); peta[hasil.id] = hasil
+                    tulis(hasil, lama); antrekanKirim(hasil, lama); peta[hasil.id] = hasil
                     if (lama == null && t.tanya == null && hasil.hapus == null) b.cocokTagihan(t)?.let { g ->
                         val r = g.rekam.copy(isi = g.isi.berikut(), ubah = maxOf(Hp.kini(), g.rekam.ubah + 1)); tulis(r, null); peta[r.id] = r
                     }
                 }
             }
         }
-        buku.value = Buku(peta)
+        buku.value = Buku(peta); setelahAntreKirim()
         return p.associate { it.rekam.id to (peta[it.rekam.id]?.ubah ?: 0) }
     }
 
@@ -194,7 +218,7 @@ object Gudang {
         bungkus { kosong(); x.rekam.forEach { tulis(it, null) } }
         muat()
     }
-    private fun kosong() = listOf("rekam", "riwayat", "tunda", "antre", "gambar", "bincang", "pakai").forEach { db.execSQL("DELETE FROM $it") }
+    private fun kosong() = listOf("rekam", "riwayat", "tunda", "antre", "gambar", "bincang", "pakai", "kirim").forEach { db.execSQL("DELETE FROM $it") }
     @Synchronized fun kosongkan() { bungkus { kosong() }; db.execSQL("VACUUM"); muat() }
 
     fun namaOrang(id: String): String = when (id) {

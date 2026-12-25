@@ -10,7 +10,7 @@ Nah, padahal habis bayar biasanya kita screenshot, kan? SobatKas nungguin itu. B
 
 Aplikasinya buat Android, gratis, kodenya terbuka, tanpa iklan, dan nggak perlu bikin akun.
 
-> **Ini masih versi uji (0.1.1).** Udah lolos tes otomatis di emulator Android, tapi belum banyak dicoba di HP asli. Jadi bikin cadangan, ya, dan jangan dijadiin satu-satunya catatan kalian.
+> **Ini masih versi uji (0.1.2).** Udah lolos tes otomatis di emulator Android, tapi belum banyak dicoba di HP asli. Jadi bikin cadangan, ya, dan jangan dijadiin satu-satunya catatan kalian.
 
 <p align="center"><img src="assets/layar.png" alt="Mode Amplop, mode Kalender, Catatan, dan tema gelap" width="100%"></p>
 
@@ -25,7 +25,7 @@ Aplikasinya buat Android, gratis, kodenya terbuka, tanpa iklan, dan nggak perlu 
 
 ## Cara pasang
 
-1. Dari HP, buka [halaman rilis](https://github.com/hilmifuadi/money-tracker/releases), terus unduh `SobatKas-0.1.1.apk`.
+1. Dari HP, buka [halaman rilis](https://github.com/hilmifuadi/money-tracker/releases), terus unduh `SobatKas-0.1.2.apk`.
 2. Buka filenya. Nanti Android nanya, browser-nya boleh pasang aplikasi atau nggak. Izinin.
 3. Buka SobatKas, terus ikutin Soka.
 
@@ -38,6 +38,7 @@ Catatan kalian ada di HP kalian, di database yang terkunci. Nggak ada server Sob
 - Gambar yang kalian setujui, dikirim ke penyedia AI pilihan kalian. **Penyedia AI gratis bisa memakai gambar dan kalimat kalian untuk mengembangkan layanannya.** Kalau nggak nyaman, pakai yang berbayar, atau nggak usah pasang AI.
 - Kalau ngajak orang, pesan terkuncinya lewat penghubung di Cloudflare. Yang kelihatan cuma alamat internet, waktu, sama ukuran pesannya.
 - Cek versi baru ke GitHub, paling sering sekali sehari. Bisa dimatiin.
+- Kalau kalian nyalain Kirim catatan ke alamat milikku (bawaannya mati), isi catatan dikirim ke alamat yang kalian isi sendiri: tanggal, nominal, akun, kategori, nama toko, catatan, sama nama yang nyatat. Gambar bukti dan obrolan sama Soka nggak ikut. SobatKas nggak ngelola dan nggak bisa lihat alamat itu, jadi keamanannya urusan yang punya alamat. Anggota Buku bakal dikasih tahu.
 
 Aplikasinya gratis. Gemini dan sebagian model OpenRouter juga punya jatah gratis harian, tapi jatahnya bisa mereka ubah kapan aja. Lengkapnya ada di [kebijakan privasi](PRIVASI.md).
 
@@ -74,7 +75,12 @@ Peringatan itu muncul karena aplikasinya nggak dari Play Store. Pastiin aja kali
 
 <details><summary><b>Bisa pasang penghubung sendiri?</b></summary>
 
-Bisa. Masuk ke folder `penghubung/`, jalanin `npx wrangler deploy` pakai akun Cloudflare kalian. Terus ganti alamatnya di Anggota, Setelan lanjutan.
+Bisa. Masuk ke folder `penghubung/`, jalanin `npx wrangler deploy` pakai akun Cloudflare kalian. Terus ganti alamatnya di Advanced settings, Alamat penghubung.
+</details>
+
+<details><summary><b>Catatannya bisa dikirim ke server gue sendiri?</b></summary>
+
+Bisa. Buka Advanced settings, Kirim catatan ke alamat milikku, terus isi alamat `https://` sama tokennya. Contoh kiriman, contoh jawaban, dan arti tiap isiannya ada di layar itu, tinggal disalin.
 </details>
 
 ## Buat yang mau ngoprek
