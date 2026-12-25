@@ -32,7 +32,7 @@ import java.time.LocalDate
     val belum = b.tagihan.filter { LocalDate.ofEpochDay(it.isi.jatuh) <= p.akhir }
     if (b.tagihan.isNotEmpty()) { T("Belum dibayar sampai ${p.akhir.pendek()}"); Angka(belum.sumOf { it.isi.nominal }); Spacer(Modifier.height(16.dp)) }
     if (Hp.pemilik) b.calonTagihan()?.let { (id, t) -> Kartu(warna = w.muda) { T("${t.nama} muncul tiap bulan", tebal = 800); T("Sekitar ${rupiah(t.nominal)}. Mau kuingatkan sebelum jatuh tempo?"); Pilihan { Pil("Jadikan tagihan", true) { Nav.lembar = "tagihan:dari:$id" } } } }
-    b.tagihan.forEach { (id, t) -> val j = LocalDate.ofEpochDay(t.jatuh); val n = t.jatuh - hari.toEpochDay(); val telat = n < 0; val r = RoundedCornerShape(10.dp); val ink = w.ink
+    b.tagihan.forEach { (id, t) -> val j = LocalDate.ofEpochDay(t.jatuh); val n = t.jatuh - hari.toEpochDay(); val telat = n < 0; val r = RoundedCornerShape(10.dp); val ink = w.garis
         Row(Modifier.fillMaxWidth().padding(bottom = 10.dp).height(IntrinsicSize.Min).clip(r).background(w.kertas).border(w.tebal, w.garis, r).clickable { Nav.lembar = "bayar:$id" }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(74.dp).fillMaxHeight().background(if (telat) w.merah else w.isi).padding(vertical = 14.dp), Arrangement.Center, Alignment.CenterHorizontally) { val c = if (telat) w.kertas else w.ink; T("${j.dayOfMonth}", ukuran = 26.sp, tebal = 800, warna = c); T(j.pendek().substringAfter(' '), ukuran = 13.sp, tebal = 600, warna = c) }
             Box(Modifier.width(2.dp).fillMaxHeight().drawBehind { var y = 4f; while (y < size.height) { drawRect(ink, Offset(0f, y), Size(size.width, 10f)); y += 18f } })
