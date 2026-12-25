@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SobatKas: screenshot bukti bayarmu, aku yang catat</title>
+<meta name="description" content="Pencatat uang untuk Android. Screenshot bukti bayar, ketuk sekali, Soka yang mencatat. Gratis, tanpa akun, tanpa iklan, kodenya terbuka.">
+<link rel="canonical" href="https://hilmifuadi.github.io/money-tracker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SobatKas: screenshot bukti bayarmu, aku yang catat">
+<meta property="og:description" content="Pencatat uang untuk Android. Gratis, tanpa akun, tanpa iklan.">
+<meta property="og:url" content="https://hilmifuadi.github.io/money-tracker/">
+<meta property="og:image" content="https://hilmifuadi.github.io/money-tracker/gambar/bagikan.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#FFD23F">
+<link rel="icon" href="gambar/ikon.svg" type="image/svg+xml">
+<link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Hallmark · v2.0.0 · genre: playful · theme: SobatKas (merek sendiri, dari app dan videonya) · job: unduh · nav: wordmark dan satu tombol · hero: video di badan Soka · footer: satu baris tautan · signature: Soka memutar video di perutnya */
+/* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: E, tinggi Soka dan video harus muat di layar pertama; badan Soka dibuat mengikuti lebar kolom */
+/* Hallmark · waive 26b · tidak ada tombol yang pernah nonaktif di halaman ini · formulir contoh selalu bisa dikirim */
+/* Hallmark · waive 7b · surface: absolute · kertas struk Soka memang putih polos di app dan di video, jadi halaman ikut */
+@font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --tinta:#0B0E14;--abu:#565B66;--putih:#FFFFFF;--garis:#CFD3DA;
+  --kuning:#FFD23F;--krem:#FFF3C4;--pink:#FF86BB;--toska:#3FD9C4;--mint:#D6F8F2;--redup:#C3C8D1;
+  --kuning-alas:#FFF3C4;--kuning-tulis:#0B0E14;--kuning-kartu:#FFFFFF;--kuning-tepi:#0B0E14;--kuning-aksen:#FFD23F;--pink-alas:#FFE3EF;--pink-aksen:#FF86BB;--toska-alas:#D6F8F2;--toska-aksen:#3FD9C4;--baja-alas:#1F242B;--baja-tulis:#DDE3EA;--baja-kartu:#282E37;--baja-tepi:#414955;--baja-aksen:#6CA6E8;--hutan-alas:#1E2220;--hutan-tulis:#E1E6E1;--hutan-kartu:#272C29;--hutan-tepi:#3F4742;--hutan-aksen:#5FCB86;--kopi-alas:#262624;--kopi-tulis:#EEEBE2;--kopi-kartu:#30302E;--kopi-tepi:#4B4945;--kopi-aksen:#D97757;
+  --huruf:Archivo,system-ui,sans-serif;
+  --tebal:3px;--lebar:1200px;--sela:clamp(32px,5vw,72px);
+}
+*{box-sizing:border-box;margin:0}
+html,body{overflow-x:clip}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{font:500 18px/1.5 var(--huruf);color:var(--tinta);background:var(--kuning)}
+h1,h2{font-weight:800;letter-spacing:-.035em;line-height:1;text-wrap:balance;overflow-wrap:break-word;min-width:0}
+h1{font-size:clamp(40px,4.7vw,62px)}
+h1 span{display:block}
+h2{font-size:clamp(38px,4.8vw,64px)}
+p{max-width:34em;text-wrap:pretty}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:2px}
+a:hover{text-decoration-thickness:4px}
+:focus-visible{outline:var(--tebal) solid var(--tinta);outline-offset:4px;border-radius:6px}
+img,svg,video{display:block;max-width:100%}
+.isi{max-width:var(--lebar);margin:auto;padding:0 24px}
+section{padding:clamp(72px,9vw,128px) 0}
+.dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--sela);align-items:center}
+.lede{margin-top:20px;font-size:clamp(18px,1.6vw,21px)}
+.tombol{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:12px 24px;border:var(--tebal) solid var(--tinta);border-radius:12px;background:var(--putih);color:var(--tinta);font:800 18px/1.2 var(--huruf);text-decoration:none;cursor:pointer;box-shadow:4px 4px 0 var(--tinta);transition:transform .12s,box-shadow .12s}
+.tombol.utama{background:var(--tinta);color:var(--putih);box-shadow:4px 4px 0 var(--pink)}
+.tombol:hover{transform:translate(-1px,-1px)}
+.tombol:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--tinta)}
+.aksi{display:flex;flex-wrap:wrap;gap:16px;margin-top:32px}
+
+/* kepala */
+header .isi{display:flex;justify-content:space-between;align-items:center;padding-top:20px;padding-bottom:20px}
+.merek{font-size:26px;font-weight:800;letter-spacing:-.03em;text-decoration:none}
+header .tombol{min-height:48px;padding:8px 16px;font-size:16px;box-shadow:none}
+
+/* Soka: struk hidup */
+.soka{position:relative;width:100%;margin:auto}
+.badan{position:relative;z-index:1;background:var(--putih);border:var(--tebal) solid var(--tinta);border-bottom:0;border-radius:20px 20px 0 0;padding:0 clamp(12px,2vw,20px)}
+.topi{height:30px;margin:0 calc(-1*clamp(12px,2vw,20px));background:var(--warna,var(--pink));border-bottom:var(--tebal) solid var(--tinta);border-radius:16px 16px 0 0}
+.muka{width:150px;margin:12px auto 8px;color:var(--warna,var(--pink))}
+.sobek{position:relative;z-index:1;height:20px;margin-top:-1px;color:var(--putih)}
+.sobek svg{width:100%;height:100%}
+.lengan{position:absolute;top:70px;width:46px;height:110px;z-index:0}
+.kiri{right:calc(100% - 6px)}.kanan{left:calc(100% - 6px)}
+.kanan{transform:scaleX(-1)}
+.kaki{width:130px;margin:-4px auto 0}
+.hero{padding:clamp(20px,3vw,40px) 0 0}
+.hero .dua{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+.hero .soka{width:calc(100% - 72px)}
+.layar{position:relative;border:var(--tebal) solid var(--tinta);border-radius:10px;overflow:hidden;background:var(--tinta);box-sizing:content-box;margin:0 calc(-1*var(--tebal));aspect-ratio:16/9;scroll-margin-top:24px}
+.layar video{width:100%;height:100%}
+.putar{position:absolute;inset:0;width:100%;border:0;background:transparent;cursor:pointer;display:grid;place-items:end start;padding:clamp(16px,2vw,24px)}
+.putar:focus-visible{outline-offset:-8px;outline-color:var(--pink)}
+.putar span{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--pink);border:var(--tebal) solid var(--tinta);box-shadow:4px 4px 0 var(--tinta);transition:transform .15s}
+.putar:hover span{transform:scale(1.07)}
+.putar[hidden]{display:none}
+.baris{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:16px}
+.baris+.baris{border-top:1px solid var(--garis)}
+.baris b{font-weight:800;white-space:nowrap}
+
+/* ketik */
+.ketik{background:var(--pink);border-top:var(--tebal) solid var(--tinta)}
+form{margin-top:32px;max-width:480px}
+label{display:block;font-weight:800;margin-bottom:8px}
+.kotak{display:flex;gap:8px}
+input{flex:1;min-width:0;min-height:56px;padding:12px 16px;border:var(--tebal) solid var(--tinta);border-radius:12px;background:var(--putih);color:var(--tinta);font:500 18px var(--huruf)}
+.kecil{font-size:16px;margin-top:12px}
+.ketik .soka{max-width:400px;--warna:var(--kuning)}
+.ketik .badan{padding-bottom:8px}
+.total{border-top:var(--tebal) dashed var(--tinta)!important;margin-top:8px;font-weight:800;font-size:20px}
+.baru{animation:cetak .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes cetak{from{transform:translateY(-14px);opacity:0}}
+
+/* cara lihat */
+.lihat{background:var(--mint);border-top:var(--tebal) solid var(--tinta);padding-bottom:0}
+.hape{border:var(--tebal) solid var(--tinta);border-radius:34px;overflow:hidden;background:var(--putih);box-shadow:8px 8px 0 var(--tinta)}
+.hape img{width:100%;height:auto}
+.potong{border-bottom:0;border-radius:34px 34px 0 0;height:clamp(420px,42vw,560px);max-width:380px;margin:40px auto 0;box-shadow:8px 0 0 var(--tinta)}
+.lihat .dua{align-items:start}
+.lihat .lede{min-height:3em}
+
+/* warna */
+.tema{background:var(--alas);color:var(--tulis);border-top:var(--tebal) solid var(--tinta);transition:background-color .25s,color .25s;--alas:var(--kuning-alas);--tulis:var(--kuning-tulis);--kartu:var(--kuning-kartu);--tepi:var(--kuning-tepi);--aksen:var(--kuning-aksen)}
+.tema[data-tema=pink]{--alas:var(--pink-alas);--aksen:var(--pink-aksen)}
+.tema[data-tema=toska]{--alas:var(--toska-alas);--aksen:var(--toska-aksen)}
+.tema[data-tema=baja]{--alas:var(--baja-alas);--tulis:var(--baja-tulis);--kartu:var(--baja-kartu);--tepi:var(--baja-tepi);--aksen:var(--baja-aksen)}
+.tema[data-tema=hutan]{--alas:var(--hutan-alas);--tulis:var(--hutan-tulis);--kartu:var(--hutan-kartu);--tepi:var(--hutan-tepi);--aksen:var(--hutan-aksen)}
+.tema[data-tema=kopi]{--alas:var(--kopi-alas);--tulis:var(--kopi-tulis);--kartu:var(--kopi-kartu);--tepi:var(--kopi-tepi);--aksen:var(--kopi-aksen)}
+.pilih{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:32px;max-width:440px;border:0;padding:0}
+.pilih label{position:relative;display:flex;align-items:center;gap:12px;min-height:60px;margin:0;padding:8px 12px;border:var(--tebal) solid var(--tepi);border-radius:12px;background:var(--kartu);font-weight:600;cursor:pointer}
+.pilih input{position:absolute;opacity:0;inset:0;min-height:0;cursor:pointer}
+.pilih label:has(:checked){border-color:var(--aksen);font-weight:800}
+.tema:not([data-tema=baja],[data-tema=hutan],[data-tema=kopi]) .pilih label:has(:checked){border-color:var(--tinta);background:var(--aksen)}
+.pilih label:has(:focus-visible){outline:var(--tebal) solid var(--tulis);outline-offset:3px}
+.pilih i{width:30px;height:30px;flex:none;border-radius:50%;border:2px solid var(--tepi);background:var(--c)}
+.tema .hape{max-width:340px;margin:auto;border-color:var(--tepi);box-shadow:8px 8px 0 var(--aksen);background:var(--alas);aspect-ratio:9/20}
+.tema .hape img{height:100%;object-fit:cover}
+
+/* privasi */
+.privasi{background:var(--tinta);color:var(--putih);border-top:var(--tebal) solid var(--tinta)}
+.privasi :focus-visible{outline-color:var(--kuning)}
+.nota{max-width:420px;margin:auto;color:var(--tinta)}
+.nota .badan{border-radius:0;padding-top:20px;border-color:var(--putih)}
+.nota .baris{font-size:19px;padding:12px 0}
+.nota .total{font-size:34px;letter-spacing:-.03em}
+.nota .sobek{color:var(--putih)}
+.privasi .lede+.lede{color:var(--redup);font-size:18px}
+
+/* unduh */
+.unduh ol{list-style:none;padding:0;margin:0;counter-reset:n;border-top:var(--tebal) solid var(--tinta)}
+.unduh li{counter-increment:n;display:flex;gap:20px;padding:16px 0;border-bottom:var(--tebal) solid var(--tinta);font-size:20px;font-weight:600}
+.unduh li:before{content:counter(n);font-weight:800;font-size:34px;line-height:1;width:1em}
+footer{background:var(--putih);border-top:var(--tebal) solid var(--tinta)}
+footer .isi{display:flex;flex-wrap:wrap;gap:12px 28px;padding-top:28px;padding-bottom:28px;font-size:16px}
+footer a{padding:8px 0}
+footer .merek{font-size:20px;margin-right:auto;padding:2px 0}
+
+@media (prefers-reduced-motion:no-preference){
+  .hero .kiri{animation:lambai 2.4s ease-in-out infinite;transform-origin:100% 90%}
+  @keyframes lambai{0%,70%,100%{transform:rotate(0)}78%,92%{transform:rotate(-14deg)}85%{transform:rotate(6deg)}}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}}
+@media (max-width:860px){
+  .dua,.hero .dua{grid-template-columns:minmax(0,1fr)}
+  .hero .soka{margin-top:12px}
+  .lihat .dua{gap:72px}
+  .lihat .lede{min-height:0}
+  .lihat .dua>:first-child .potong{border-bottom:var(--tebal) solid var(--tinta)}
+  .kotak{flex-direction:column}
+}
+@media (max-width:700px){
+  .layar{aspect-ratio:9/16}
+  .hero .soka{width:calc(100% - 40px)}
+  .lengan{width:28px}
+  .aksi .tombol{flex:1 1 auto}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <pattern id="gerigi" width="24" height="20" patternUnits="userSpaceOnUse"><path d="M0 0L12 16L24 0" fill="var(--putih)"/><path d="M-2 -2.7L12 16L26 -2.7" fill="none" stroke="var(--tinta)" stroke-width="3"/></pattern>
+  <symbol id="lengan" viewBox="0 0 46 110"><path d="M44 104Q-8 88 14 6" fill="none" stroke="var(--tinta)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></symbol>
+  <symbol id="muka" viewBox="0 0 150 60"><g fill="none" stroke="var(--tinta)" stroke-width="7" stroke-linecap="round"><path d="M34 24q12-20 24 0M92 24q12-20 24 0M64 44q11 11 22 0"/></g><circle cx="16" cy="42" r="8" fill="currentColor"/><circle cx="134" cy="42" r="8" fill="currentColor"/></symbol>
+  <symbol id="kaki" viewBox="0 0 130 34"><path d="M46 0v30H30M84 0v30h16" fill="none" stroke="var(--tinta)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<header><div class="isi"><a class="merek" href="#atas">SobatKas</a><a class="tombol" href="https://github.com/hilmifuadi/money-tracker">Kode di GitHub</a></div></header>
+
+<main id="atas">
+<div class="hero"><div class="isi dua">
+  <div>
+    <h1><span>Screenshot</span> <span>bukti bayarmu,</span> <span>aku yang catat.</span></h1>
+    <p class="lede">Pencatat uang buat Android. Gratis, tanpa akun, tanpa iklan.</p>
+    <div class="aksi"><a class="tombol utama" href="https://github.com/hilmifuadi/money-tracker/releases">Unduh APK</a><a class="tombol" href="#video" id="tonton">Tonton videonya</a></div>
+  </div>
+  <div class="soka">
+    <svg class="lengan kiri" preserveAspectRatio="none" aria-hidden="true"><use href="#lengan"/></svg>
+    <svg class="lengan kanan" preserveAspectRatio="none" aria-hidden="true"><use href="#lengan"/></svg>
+    <div class="badan">
+      <div class="topi"></div>
+      <svg class="muka" viewBox="0 0 150 60" role="img" aria-label="Soka, struk belanja yang tersenyum"><use href="#muka"/></svg>
+      <div class="layar" id="video">
+        <video controls playsinline preload="none" poster="gambar/poster-lanskap.jpg" aria-label="Video perkenalan SobatKas, 1 menit 42 detik">
+          <source src="video/sobatkas-tegak.mp4" type="video/mp4" media="(max-width: 700px)">
+          <source src="video/sobatkas-lanskap.mp4" type="video/mp4">
+          <a href="video/sobatkas-lanskap.mp4">Unduh videonya</a>
+        </video>
+        <button class="putar" type="button" aria-label="Putar video perkenalan" hidden><span><svg width="28" height="32" viewBox="0 0 34 38" aria-hidden="true"><path d="M4 3v32l27-16z" fill="var(--tinta)" stroke="var(--tinta)" stroke-width="4" stroke-linejoin="round"/></svg></span></button>
+      </div>
+      <div class="baris"><span>Seminggu bareng Soka</span><b>1:42</b></div>
+    </div>
+    <div class="sobek"><svg aria-hidden="true"><rect width="100%" height="20" fill="url(#gerigi)"/></svg></div>
+    <svg class="kaki" viewBox="0 0 130 34" aria-hidden="true"><use href="#kaki"/></svg>
+  </div>
+</div></div>
+<div style="height:clamp(40px,6vw,80px)"></div>
+
+<section class="ketik"><div class="isi dua">
+  <div>
+    <h2>Atau ketik aja kayak ngomong.</h2>
+    <p class="lede">Di app-nya, ini jalan tanpa AI dan tanpa internet.</p>
+    <form id="coba">
+      <label for="kalimat">Coba di sini</label>
+      <div class="kotak"><input id="kalimat" value="kopi 20 ribu, parkir 5 ribu" maxlength="80" autocomplete="off" aria-describedby="pesan"><button class="tombol utama">Catat</button></div>
+      <p class="kecil" id="pesan" role="status">Cuma contoh, nggak disimpan ke mana-mana.</p>
+    </form>
+  </div>
+  <div class="soka">
+    <svg class="lengan kiri" preserveAspectRatio="none" aria-hidden="true"><use href="#lengan"/></svg>
+    <svg class="lengan kanan" preserveAspectRatio="none" aria-hidden="true"><use href="#lengan"/></svg>
+    <div class="badan">
+      <div class="topi"></div>
+      <svg class="muka" viewBox="0 0 150 60" aria-hidden="true"><use href="#muka"/></svg>
+      <div id="struk"><div class="baris"><span>Bubur ayam</span><b>Rp18.000</b></div><div class="baris"><span>Galon</span><b>Rp21.000</b></div><div class="baris"><span>Bensin</span><b>Rp50.000</b></div></div>
+      <div class="baris total"><span>Total</span><b id="total">Rp89.000</b></div>
+    </div>
+    <div class="sobek"><svg aria-hidden="true"><rect width="100%" height="20" fill="url(#gerigi)"/></svg></div>
+    <svg class="kaki" viewBox="0 0 130 34" aria-hidden="true"><use href="#kaki"/></svg>
+  </div>
+</div></section>
+
+<section class="lihat"><div class="isi dua">
+  <div>
+    <h2>Sisa jatah? Intip amplop.</h2>
+    <p class="lede">Satu kategori, satu amplop. Yang kelewat langsung ketahuan.</p>
+    <div class="hape potong"><img src="gambar/toska.webp" width="540" height="1200" loading="lazy" alt="Mode Amplop: sisa jatah Makan, Belanja, Transportasi, dan Hiburan"></div>
+  </div>
+  <div>
+    <h2>Hari ini aman jajan berapa?</h2>
+    <p class="lede">Kalender menghitung sisa anggaranmu, dibagi sisa hari.</p>
+    <div class="hape potong"><img src="gambar/kalender.webp" width="540" height="1200" loading="lazy" alt="Mode Kalender: belanja per hari dan uang yang aman dipakai hari ini"></div>
+  </div>
+</div></section>
+
+<section class="tema" data-tema="kuning"><div class="isi dua">
+  <div>
+    <h2>Enam warna. Pilih satu.</h2>
+    <p class="lede">Tiga terang, tiga gelap. Ketuk, halamannya ikut ganti baju.</p>
+    <fieldset class="pilih" aria-label="Warna aplikasi">
+      <label style="--c:var(--kuning-aksen)"><input type="radio" name="tema" value="kuning" checked><i></i>Kuning</label>
+      <label style="--c:var(--pink-aksen)"><input type="radio" name="tema" value="pink"><i></i>Pink stabilo</label>
+      <label style="--c:var(--toska-aksen)"><input type="radio" name="tema" value="toska"><i></i>Toska</label>
+      <label style="--c:var(--baja-aksen)"><input type="radio" name="tema" value="baja"><i></i>Baja</label>
+      <label style="--c:var(--hutan-aksen)"><input type="radio" name="tema" value="hutan"><i></i>Hutan</label>
+      <label style="--c:var(--kopi-aksen)"><input type="radio" name="tema" value="kopi"><i></i>Kopi</label>
+    </fieldset>
+  </div>
+  <div class="hape"><img id="fototema" src="gambar/kuning.webp" width="540" height="1200" loading="lazy" alt="Layar utama SobatKas dengan tema Kuning"></div>
+</div></section>
+
+<section class="privasi"><div class="isi dua">
+  <div>
+    <h2>Catatanmu di HP-mu.</h2>
+    <p class="lede">Tersimpan di database terkunci. Nggak ada server SobatKas yang nyimpen.</p>
+    <p class="lede">Kalau pasang AI, gambar yang kamu setujui dikirim ke penyedia pilihanmu. Penyedia gratis bisa memakainya untuk mengembangkan layanan. <a href="https://github.com/hilmifuadi/money-tracker/blob/main/PRIVASI.md">Baca kebijakan privasi</a></p>
+  </div>
+  <div class="nota">
+    <div class="badan">
+      <div class="baris"><span>Iklan</span><b>Rp0</b></div><div class="baris"><span>Pelacak</span><b>Rp0</b></div><div class="baris"><span>Bikin akun</span><b>Rp0</b></div><div class="baris"><span>Aplikasinya</span><b>Rp0</b></div>
+      <div class="baris total"><span>Total</span><b>Rp0</b></div>
+    </div>
+    <div class="sobek"><svg aria-hidden="true"><rect width="100%" height="20" fill="url(#gerigi)"/></svg></div>
+  </div>
+</div></section>
+
+<section class="unduh"><div class="isi dua">
+  <div>
+    <h2>Uangmu ke mana? Tanya Soka.</h2>
+    <p class="lede">Ini masih versi uji, jadi tetap bikin cadangan, ya. Butuh Android 12 ke atas.</p>
+    <div class="aksi"><a class="tombol utama" href="https://github.com/hilmifuadi/money-tracker/releases">Unduh APK</a></div>
+  </div>
+  <ol><li>Unduh file APK teratas di halaman rilis.</li><li>Buka filenya, izinkan browser memasang aplikasi.</li><li>Buka SobatKas, ikuti Soka.</li></ol>
+</div></section>
+</main>
+
+<footer><div class="isi"><a class="merek" href="#atas">SobatKas</a><a href="https://github.com/hilmifuadi/money-tracker/blob/main/docs/pasang.md">Panduan pasang</a><a href="https://github.com/hilmifuadi/money-tracker/blob/main/PRIVASI.md">Privasi</a><a href="https://github.com/hilmifuadi/money-tracker/blob/main/SECURITY.md">Keamanan</a><a href="https://github.com/hilmifuadi/money-tracker/issues">Lapor masalah</a><a href="https://github.com/hilmifuadi/money-tracker#readme" lang="en" hreflang="en">English</a></div></footer>
+
+<script>
+const $ = s => document.querySelector(s), video = $('video'), putar = $('.putar');
+if (matchMedia('(max-width: 700px)').matches) video.poster = 'gambar/poster-tegak.jpg';
+putar.hidden = false; video.controls = false;
+const mulai = () => { putar.hidden = true; video.controls = true; video.play().catch(() => {}); video.focus({ preventScroll: true }); };
+putar.onclick = mulai;
+$('#tonton').onclick = mulai;
+
+const rupiah = n => 'Rp' + n.toLocaleString('id-ID');
+// Contoh saja: penguraian sungguhan ada di app.
+function urai(s) {
+  return s.split(/,(?!\d)|;|\s+(?:dan|terus|sama)\s+/i).map(p => {
+    const m = p.match(/(?:rp\.?\s*)?(\d[\d.,]*)\s*(ribu|rb|k|juta|jt)?(?![a-z])/i); if (!m) return null;
+    const kali = !m[2] ? 1 : /^j/i.test(m[2]) ? 1e6 : 1e3;
+    const n = Math.round(kali > 1 ? parseFloat(m[1].replace(',', '.')) * kali : +m[1].replace(/\D/g, ''));
+    const nama = p.replace(m[0], ' ').trim().replace(/\s+/g, ' ');
+    return n > 0 && n < 1e10 && nama ? { nama: nama[0].toUpperCase() + nama.slice(1), n } : null;
+  }).filter(Boolean);
+}
+console.assert(JSON.stringify(urai('kopi 20 ribu, parkir 5 ribu').map(x => x.n)) === '[20000,5000]' && urai('sepatu 1,5 juta')[0].n === 1500000 && urai('bakso Rp15.000')[0].n === 15000 && !urai('halo').length);
+let total = 89000;
+$('#coba').onsubmit = e => {
+  e.preventDefault(); const l = urai($('#kalimat').value);
+  if (!l.length) { $('#pesan').textContent = 'Nominalnya berapa? Coba "bakso 15 ribu".'; return; }
+  for (const x of l) {
+    const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b');
+    d.className = 'baris baru'; a.textContent = x.nama; b.textContent = rupiah(x.n); d.append(a, b); $('#struk').append(d); total += x.n;
+  }
+  while ($('#struk').children.length > 6) $('#struk').firstChild.remove();
+  $('#total').textContent = rupiah(total);
+  $('#pesan').textContent = `Tercatat ${rupiah(l.reduce((s, x) => s + x.n, 0))}. Di app-nya, masuk ke kategori juga.`;
+  $('#kalimat').value = '';
+};
+document.querySelectorAll('[name=tema]').forEach(r => r.onchange = () => {
+  $('.tema').dataset.tema = r.value; $('#fototema').src = `gambar/${r.value}.webp`; $('#fototema').alt = `Layar utama SobatKas dengan tema ${r.parentElement.textContent.trim()}`;
+});
+</script>
+</body>
+</html>
