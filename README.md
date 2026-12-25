@@ -12,6 +12,10 @@ It is an Android app in Indonesian, for rupiah. Free, MIT licensed, no ads, no a
 
 <p align="center"><img src="assets/layar.png" alt="Envelope view, calendar view, the receipt list and a dark theme" width="100%"></p>
 
+<p align="center"><a href="https://hilmifuadi.github.io/money-tracker/#video"><img src="assets/video.jpg" alt="Play the SobatKas intro video" width="100%"></a></p>
+
+[Watch the intro video](https://hilmifuadi.github.io/money-tracker/#video), 1 minute 42 seconds, in Indonesian.
+
 ## What it does
 
 - **Screenshot pop-up.** After a payment screenshot, a notification offers to record it. An AI model you choose reads the amount, shop and account.

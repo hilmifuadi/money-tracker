@@ -21,6 +21,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 const val REPO = "https://github.com/hilmifuadi/money-tracker"
+const val VIDEO = "https://hilmifuadi.github.io/money-tracker/#video"
 fun lihat(u: String) = Intent(Intent.ACTION_VIEW, Uri.parse(u))
 fun setelanApp(a: Utama) = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${a.packageName}"))
 
@@ -64,7 +65,7 @@ val JANJI = listOf(
     Kartu { Baris("Status pop-up", kecil = if (Siaga.popupSiap(a)) "Siaga" else "Mati", klik = ke("status")); Garis(); if (Hp.pemilik) { Baris("Cadangan dan ekspor", klik = ke("cadangan")); Garis(); Baris("Impor dari app lain", kecil = "Dari file CSV", klik = ke("impor")); Garis() }; Baris("Tempat sampah", kecil = "${b.sampah.size} catatan", klik = ke("sampah")); Garis(); Baris("Percakapan dengan Soka", klik = ke("bincang")) }
     Kartu { Judul("Soka"); Pilihan { listOf("rame" to "Rame", "seperlunya" to "Seperlunya", "mati" to "Mati").forEach { (id, s) -> Pil(s, Hp.soka == id) { Hp.soka = id } } }
         T("Akun di HP ini", tebal = 600); Kecil("Dipilih kalau ada dua akun yang namanya mirip, misalnya GoPay milik dua orang."); Pilihan { b.akun.filter { !it.isi.sembunyi }.forEach { (id, x) -> Pil(x.nama, id in Hp.akunHp) { Hp.akunHp = if (id in Hp.akunHp) Hp.akunHp - id else Hp.akunHp + id } } }
-        Baris("Ulangi tur") { Nav.halaman.clear(); Nav.tab = "utama"; Hp.tur = 0 } }
+        Baris("Ulangi tur") { Nav.halaman.clear(); Nav.tab = "utama"; Hp.tur = 0 }; Garis(); Baris("Tonton video perkenalan", kecil = "Nggak sampai 2 menit, dibuka di browser") { a.buka(lihat(VIDEO)) } }
     Kartu { Baris("Janji privasi", klik = ke("janji")); Garis(); Baris("Advanced settings", kecil = if (Hp.pemilik) "Kirim catatan, penghubung, model AI, cek versi" else "Cek versi baru", klik = ke("lanjutan")); Garis(); Baris("Laporkan masalah", kecil = "Lihat dulu isinya sebelum dibagikan") { a.bagikan("SobatKas ${BuildConfig.VERSION_NAME}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}\nPop-up: ${if (Siaga.popupSiap(a)) "siaga" else "mati"}, baterai ${if (Siaga.bebasBaterai(a)) "bebas" else "dibatasi"}\n${Hp.tidurInfo.substringAfter('\n', "")}\nCerita masalahnya: ") }; Garis(); Baris("Kode sumber", kecil = "Versi ${BuildConfig.VERSION_NAME}, terbuka di GitHub") { a.buka(lihat(REPO)) } }
 }
 
