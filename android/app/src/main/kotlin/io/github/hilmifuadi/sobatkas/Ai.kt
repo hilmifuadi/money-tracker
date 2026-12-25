@@ -48,7 +48,7 @@ object Ai {
         "biaya_admin" to ANGKA, "ref" to TEKS, "empat_angka" to TEKS, "barang" to daftar(objek("nama" to TEKS, "harga" to ANGKA, "kategori" to TEKS)), "pajak_ongkir" to ANGKA, "diskon" to ANGKA, "kategori" to TEKS, "ragu" to daftar(pilihan("nominal", "akun", "jenis", "total")))
     private val SKEMA_GAMBAR = objek("transaksi" to daftar(TX), "alasan" to TEKS)
     private val SKEMA_NIAT = objek("aksi" to pilihan("catat", "tanya", "ubah", "hapus", "anggaran", "tabungan", "tagihan", "lain"), "transaksi" to daftar(TX),
-        "ukuran" to pilihan("belanja", "pemasukan", "saldo", "uang_bebas", "sisa_anggaran", "tagihan", ""), "kategori" to TEKS, "akun" to TEKS, "nama" to TEKS, "dari" to TEKS, "sampai" to TEKS,
+        "ukuran" to pilihan("belanja", "pemasukan", "saldo", "uang_bebas", "sisa_anggaran", "per_hari", "kali", "tagihan", ""), "kategori" to TEKS, "akun" to TEKS, "nama" to TEKS, "dari" to TEKS, "sampai" to TEKS,
         "cari_nama" to TEKS, "cari_nominal" to ANGKA, "cari_tanggal" to TEKS, "nominal" to ANGKA, "tanggal" to TEKS, "balasan" to TEKS)
 
     private fun konteks(b: Buku) = "Kategori yang ada: ${b.kategori.filter { !it.isi.sembunyi }.joinToString { it.isi.nama }}. Akun yang ada: ${b.akun.filter { !it.isi.sembunyi }.joinToString { it.isi.nama }}."
@@ -61,13 +61,16 @@ object Ai {
             "total adalah uang yang akhirnya dibayar, tidak termasuk biaya_admin. Jangan menghitung sendiri. barang hanya untuk struk belanja, harga adalah harga baris itu. pajak_ongkir termasuk biaya layanan. empat_angka: 4 angka terakhir rekening sumber. " +
             "Struk tunai memakai akun Tunai. ragu berisi bagian yang tidak terbaca jelas. Bila gambar bukan transaksi, transaksi kosong dan alasan diisi singkat. " + konteks(b), SKEMA_GAMBAR, gambar))
 
-    fun pahami(k: KunciAi, b: Buku, kalimat: String, hari: LocalDate = LocalDate.now()): Niat = JSON.decodeFromString(Niat.serializer(), minta(k,
+    fun pahami(k: KunciAi, b: Buku, kalimat: String, sebelum: List<String> = emptyList(), hari: LocalDate = LocalDate.now()): Niat = JSON.decodeFromString(Niat.serializer(), minta(k,
         "Kamu Soka, pencatat keuangan. Ubah kalimat pengguna menjadi satu maksud. Hari ini $hari. $ATURAN" +
-            "aksi catat: isi transaksi. Tanpa sebutan akun berarti Tunai. Tanpa nominal, total 0 dan ragu nominal. " +
+            "aksi catat: isi transaksi yang sudah terjadi. Rencana atau keinginan (\"mau beli sepatu 500 ribu\") bukan catat, tetapi aksi lain. Tanpa sebutan akun berarti Tunai. Tanpa nominal, total 0 dan ragu nominal. " +
             "aksi tanya: isi ukuran, serta kategori, akun, nama, dari dan sampai (YYYY-MM-DD) bila disebut; jangan menjawab angkanya. " +
+            "ukuran: belanja (jumlah rupiah yang sudah keluar), kali (berapa kali belanja), pemasukan, saldo, uang_bebas, sisa_anggaran (sisa jatah periode ini), " +
+            "per_hari (jatah yang masih boleh dipakai per hari, sampai berisi tanggal akhirnya), tagihan. Bila tidak ada yang tepat, misalnya rata-rata, perbandingan, atau alasan, ukuran kosong. kategori hanya nama dari daftar; barang atau toko lain diisi di nama. " +
             "aksi ubah atau hapus sebuah transaksi: cari_nama, cari_nominal, cari_tanggal untuk menemukannya; isian baru di nominal, nama, kategori, akun, tanggal. " +
             "aksi anggaran: kategori (kosong berarti total) dan nominal jatah barunya. aksi tabungan: nominal yang ditambahkan, negatif bila diambil. aksi tagihan: nama, nominal, tanggal jatuh tempo, kategori. " +
-            "Di luar catatan uang (saran investasi, cuaca, obrolan): aksi lain, balasan menolak dengan lucu satu kalimat Bahasa Indonesia. ${konteks(b)}\n\nKalimat pengguna: $kalimat", SKEMA_NIAT, null))
+            "Di luar catatan uang (saran investasi, cuaca, obrolan): aksi lain, balasan menolak dengan lucu satu kalimat Bahasa Indonesia. ${konteks(b)}" +
+            (if (sebelum.isEmpty()) "" else "\n\nPertanyaan pengguna sebelumnya, hanya untuk memahami lanjutan seperti \"kalau transport?\". Jangan dijawab atau dicatat lagi:\n" + sebelum.joinToString("\n") { "- $it" }) + "\n\nKalimat pengguna: $kalimat", SKEMA_NIAT, null))
 
     private class Jawab(val kode: Int, val isi: String)
     private fun kirim(r: Request): Jawab = try { http.newCall(r).execute().use { Jawab(it.code, it.body.string()) } } catch (e: IOException) { throw GagalAi(Gagal.OFFLINE, "Tidak ada internet") }

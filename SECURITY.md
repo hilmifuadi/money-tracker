@@ -17,7 +17,7 @@ Sidik jari tanda tangan (SHA-256) / Signing certificate fingerprint:
 Memeriksanya / To check it:
 
 ```
-apksigner verify --print-certs SobatKas-0.1.3.apk
+apksigner verify --print-certs SobatKas-0.1.4.apk
 ```
 
 SobatKas tidak pernah meminta PIN, OTP, atau kata sandi bank. / SobatKas never asks for a PIN, an OTP or a bank password.

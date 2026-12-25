@@ -56,6 +56,8 @@ object Hp {
     var mode by teks("amplop")
     /** rame, seperlunya, atau mati */
     var soka by teks("rame")
+    /** Cara Soka menjawab: otomatis, cepat (tanpa AI), atau ai. */
+    var modeSoka by teks("otomatis")
     /** Kosong selama Buku belum ada; "pemilik" atau id anggota sesudahnya. */
     var saya by teks()
     var namaku by teks()
@@ -127,6 +129,8 @@ object Hp {
         set(v) { kunciHpTeks = v.umum.b64() + "|" + v.rahasia.b64() }
 
     val pemilik get() = saya == PEMILIK
+    /** Anggota memakai AI lewat HP pemilik, jadi hanya pemilik tanpa kunci yang tidak punya AI. */
+    val adaAi get() = !pemilik || ai.isNotEmpty()
     val anggota get() = saya.isNotEmpty() && saya != PEMILIK
     fun kunciDb(): String = dbKunci.ifEmpty { acak(32).hex().also { dbKunci = it } }
     fun kini() = System.currentTimeMillis() + selisihJam

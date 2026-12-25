@@ -107,6 +107,14 @@ class LayarTest {
         val n = b.tanya.size; Hp.mode = "amplop"; ketuk("Jangan catat"); tunggu("dijawab") { Gudang.buku.value.tanya.size == n - 1 }
     }
 
+    @Test fun b_modeSoka() {
+        contoh(); buka(); ikon("Bilang ke Soka"); ketuk("AI"); ada(By.text("Mode itu butuh kunci AI."), "ajakan kunci"); potret("c2-mode-tanpa-kunci")
+        ketik("uang makan per hari sampai akhir periode berapa"); ikon("Kirim"); ada(By.textContains("per hari sampai"), "jatah per hari"); ada(By.text("Cepat, tanpa AI"), "penjawab"); potret("c2-mode-jawab")
+        // Kunci palsu: mode Cepat tidak boleh memakainya sama sekali.
+        ins.runOnMainSync { Hp.ai = listOf(KunciAi("gemini", "palsu", "palsu")) }; ketuk("Cepat"); tunggu("mode tersimpan") { Hp.modeSoka == "cepat" }
+        ketik("kenapa makan bulan ini boros?"); ikon("Kirim"); ada(By.text("Tanyakan ke AI"), "tawaran AI"); potret("c2-mode-cepat"); assertTrue("mode Cepat tidak mengantre", Gudang.antre.value.isEmpty())
+    }
+
     @Test fun c_popupScreenshot() {
         // Android 15 ke atas menahan semua pop-up selama 2 menit setelah HP menyala.
         Thread.sleep(maxOf(0, 260_000 - android.os.SystemClock.elapsedRealtime()))
